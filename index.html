@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v53</title>
+<title>Cortes semanales v54</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 .tabs{display:flex;gap:6px;max-width:1100px;margin:10px auto 0;padding:0 12px}.tabs button{flex:1;padding:12px;font-size:1rem;background:#e2e8f0;color:#1d2430;border-radius:10px}.tabs button.on{background:#0f766e;color:#fff;font-weight:700}[hidden]{display:none!important}
 .gear{background:none;color:#475569;padding:2px 6px;font-size:1.1rem}
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v53</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v54</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
 <div id="secC">
@@ -68,6 +68,19 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 <script>/* v28 sync */(function(){
 const S=Storage.prototype,oSet=S.setItem,oRem=S.removeItem,LS=localStorage;
 const CFG=k=>k.startsWith('sync_');
+/* v54: datos de otras apps guardados en el mismo navegador (retiroApp, firebase, firestore) no viajan en la sincronizacion de Cortes; nunca se borran del navegador */
+const FOREIGN=k=>/^(retiroApp\.|firebase:|firestore_)/.test(String(k));
+const SKIP=k=>CFG(k)||FOREIGN(k);
+/* v54: ultimos, pv_ultimos y pv_rows son copias de los cortes en pantalla que se vuelven a calcular al cargar datos; no se sincronizan (ultimos pesa ~0.9 MB y llenaba el almacenamiento del celular) */
+const CACHE=k=>k=='ultimos'||k=='pv_ultimos'||k=='pv_rows';
+const NOSYNC=k=>SKIP(k)||CACHE(k);
+const isQuota=e=>!!e&&(e.name=='QuotaExceededError'||e.name=='NS_ERROR_DOM_QUOTA_REACHED'||e.code==22||e.code==1014);
+const CRIT=k=>PHONE(k)||/^(cl_|confirmado:|enviado:|recordado:|pago:|pv_)/.test(k);
+const CACHE_KEYS=['ultimos','pv_ultimos','pv_rows'];
+/* escribe sin abortar: si no cabe, libera solo las copias regenerables y reintenta; nunca borra telefonos, pagos, ajustes ni datos de otras apps */
+function safeSet(k,v){try{oSet.call(LS,k,v);return true}catch(e){if(!isQuota(e))throw e}
+ for(const c of CACHE_KEYS){if(c==k)continue;if(LS.getItem(c)!=null)oRem.call(LS,c);try{oSet.call(LS,k,v);return true}catch(e){if(!isQuota(e))throw e}}
+ return false}
 const meta=()=>{try{return JSON.parse(LS.getItem('sync_meta'))||{}}catch(e){return {}}};
 const putMeta=m=>oSet.call(LS,'sync_meta',JSON.stringify(m));
 let applying=false,timer=null;
@@ -83,8 +96,9 @@ function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open('cortes_prove
 async function allPagos(){const d=await idb();return new Promise((ok,ko)=>{const q=d.transaction('pagos').objectStore('pagos').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ko(q.error)})}
 async function putPagos(a){if(!a.length)return;const d=await idb();return new Promise((ok,ko)=>{const t=d.transaction('pagos','readwrite'),s=t.objectStore('pagos');a.forEach(p=>oPut.call(s,p));t.oncomplete=ok;t.onerror=()=>ko(t.error)})}
 async function delPagos(ids){if(!ids.length)return;const d=await idb();return new Promise((ok,ko)=>{const t=d.transaction('pagos','readwrite'),s=t.objectStore('pagos');ids.forEach(i=>oDel.call(s,i));t.oncomplete=ok;t.onerror=()=>ko(t.error)})}
-async function snapshot(){migrarPagosCli();const ls={};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!CFG(k))ls[k]=LS.getItem(k)}
- return {app:'cortes-proveedores',version:28,exportado:new Date().toISOString(),pagos:await allPagos(),localStorage:ls,meta:meta()}}
+async function snapshot(){migrarPagosCli();const ls={};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!NOSYNC(k))ls[k]=LS.getItem(k)}
+ return {app:'cortes-proveedores',version:28,exportado:new Date().toISOString(),pagos:await allPagos(),localStorage:ls,meta:ownMeta()}}
+function ownMeta(){const m=meta(),o={};for(const k in m)if(!FOREIGN(k)&&!CACHE(k))o[k]=m[k];return o}
 const J=s=>{try{return JSON.parse(s)}catch(e){return undefined}};
 const isObj=x=>x&&typeof x=='object'&&!Array.isArray(x);
 const PHONE=k=>k=='telefonos'||k=='pv_telefonos'||k.startsWith('telefonos_respaldo');
@@ -110,23 +124,27 @@ function mergeVal(k,a,b,aNewer){ // a=local,b=remoto (strings)
  if(isObj(A)&&isObj(B)){const R=aNewer?{...B,...A}:{...A,...B};return JSON.stringify(R)}
  if(Array.isArray(A)&&Array.isArray(B)){const seen=new Set,R=[];for(const x of (aNewer?A.concat(B):B.concat(A))){const s=JSON.stringify(x);if(!seen.has(s)){seen.add(s);R.push(x)}}return JSON.stringify(R)}
  return aNewer?a:b}
-async function merge(R){let changed=false;const L=await snapshot();const lm=L.meta,rm=R.meta||{},M={...rm};
+async function merge(R){let changed=false;const L=await snapshot();const lm=L.meta,rm0=R.meta||{},rm={};for(const k in rm0)if(!FOREIGN(k))rm[k]=rm0[k];const M={...rm};
+ const localMetaAll=meta();for(const k in localMetaAll)if(FOREIGN(k)||CACHE(k))M[k]=localMetaAll[k];
  for(const k in lm)if(!M[k]||(lm[k].t||0)>=(M[k].t||0))M[k]=lm[k];
- const lls=L.localStorage,rls=R.localStorage||{},keys=new Set([...Object.keys(lls),...Object.keys(rls)]);
+ const lls=L.localStorage,rls0=R.localStorage||{},rls={};for(const k in rls0)if(!FOREIGN(k)&&!CACHE(k))rls[k]=rls0[k];const keys=new Set([...Object.keys(lls),...Object.keys(rls)]);
  for(const k in M)if(!k.startsWith('idb:'))keys.add(k);
  applying=true;try{
- for(const k of keys){if(CFG(k))continue;const a=lls[k],b=rls[k],ta=(lm[k]||{}).t||0,tb=(rm[k]||{}).t||0;let v;
+ const failed=[];const order=[...keys].sort((x,y)=>(CRIT(x)?0:1)-(CRIT(y)?0:1));
+ for(const k of order){if(NOSYNC(k))continue;const a=lls[k],b=rls[k],ta=(lm[k]||{}).t||0,tb=(rm[k]||{}).t||0;let v;
   if(M[k]&&M[k].d&&!PHONE(k)){ // borrado más reciente que cualquier escritura
    if(a!=null&&ta>M[k].t)v=a;else if(b!=null&&tb>M[k].t)v=b;else v=null}
   else if(a==null)v=b;else if(b==null)v=a;else v=mergeVal(k,a,b,ta>=tb);
-  if(v==null){if(a!=null){oRem.call(LS,k);changed=true}}else if(v!==a){oSet.call(LS,k,v);changed=true}}
+  if(v==null){if(a!=null){oRem.call(LS,k);changed=true}}else if(v!==a){if(safeSet(k,v))changed=true;else failed.push(k)}}
  const lp=new Map(L.pagos.map(p=>[p.id,p])),add=[],del=[];
  for(const p of (R.pagos||[])){const tomb=M['idb:'+p.id];const q=lp.get(p.id);
   if(tomb&&tomb.d&&(p._upd||0)<=tomb.t){if(q&&(q._upd||0)<=tomb.t)del.push(p.id);continue}
   if(!q||(p._upd||0)>(q._upd||0)){add.push(p);changed=true}}
  for(const k in M)if(k.startsWith('idb:')&&M[k].d){const id=k.slice(4),q=lp.get(id)||lp.get(+id);if(q&&(q._upd||0)<=M[k].t)del.push(q.id)}
  await putPagos(add);if(del.length){await delPagos([...new Set(del)]);changed=true}
- migrarPagosCli();putMeta(M)}finally{applying=false}
+ migrarPagosCli();try{putMeta(M)}catch(e){if(!isQuota(e))throw e}
+ if(failed.length)throw new Error('Sin espacio en el navegador para guardar: '+failed.join(', '))}
+ finally{applying=false}
  return changed}
 const pill=(t,ok,at)=>{let p=document.getElementById('syncPill');if(!p){if(!document.body)return;p=document.createElement('div');p.id='syncPill';p.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';p.onclick=()=>{const d=document.getElementById('syncSt');if(d){d.closest('details')&&(d.closest('details').open=true);d.scrollIntoView({behavior:'smooth',block:'center'})}};document.body.appendChild(p)}const busyT=/sincronizando|subiendo|bajando|enviando/i.test(t||'');p.style.background=busyT?'#dbeafe':ok?'#dcfce7':'#fef3c7';p.style.color=busyT?'#1e40af':ok?'#166534':'#92400e';const hh=String(at||'').replace(/^.*?,\s*/,'');p.textContent=(busyT?'🔄 ':ok?'✅ ':'⚠️ ')+t+(hh&&!busyT?' · '+hh:'')};
 const st=(t,ok)=>{const at=new Date().toLocaleString('es-MX');oSet.call(LS,'sync_status',JSON.stringify({t,ok,at}));const e=document.getElementById('syncSt');if(e)e.textContent=(ok?'✅ ':'⚠️ ')+t+' · '+at;pill(t,ok,at)};
@@ -561,7 +579,7 @@ document.getElementById('expT').onclick=()=>{CORTES.forEach(c=>OPEN.add(clKey(c)
 try{clPagosMigrar()}catch(e){}
  try{const A=ls('cl_ajuste',{});let ch=false;for(const id in A){if(clAjusteEsTypo(A[id]&&A[id].monto)){A[id].monto=0;ch=true}}if(ch)ss('cl_ajuste',A)}catch(e){}
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v53</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v54</footer>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 function draw(){const B=document.getElementById('telbox');const T=g('telefonos'),P=g('pv_telefonos');const C={};for(const k in T){const n=N(k);if(!C[n]&&/\d{10}/.test(String(T[k]).replace(/\D/g,"")))C[n]=T[k]}
