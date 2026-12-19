@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v56</title>
+<title>Cortes semanales v57</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 .tabs{display:flex;gap:6px;max-width:1100px;margin:10px auto 0;padding:0 12px}.tabs button{flex:1;padding:12px;font-size:1rem;background:#e2e8f0;color:#1d2430;border-radius:10px}.tabs button.on{background:#0f766e;color:#fff;font-weight:700}[hidden]{display:none!important}
 .gear{background:none;color:#475569;padding:2px 6px;font-size:1.1rem}
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v56</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v57</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
 <div id="secC">
@@ -330,11 +330,11 @@ function clAplicarPromoPrecios(rows){if(!rows)return rows;const out=rows.map(r=>
    if(mientras){const sub=+it.subtotal||0;if(cred+0.009<sub)it.promoParcial=true;cred=Math.round((cred-sub)*100)/100;if(cred<0)cred=0}}}
  return out}
 function nvParse(text){const R=parseCSV(text);const H=R[0].map(norm);const ix=n=>H.indexOf(n);
- const I={f:ix('FECHA'),c:ix('CLIENTE'),g:ix('GESTOR'),t:ix('TRAMITE'),q:ix('CANTIDAD'),p:ix('PRECIO'),s:ix('SUBTOTAL'),pr:ix('PROVEEDOR'),n:ix('NOTAS'),id:ix('ID'),h:ix('HORA')};
+ const I={f:ix('FECHA'),c:ix('CLIENTE'),g:ix('GESTOR'),t:ix('TRAMITE'),q:ix('CANTIDAD'),p:ix('PRECIO'),s:ix('SUBTOTAL'),pr:ix('PROVEEDOR'),cp:ix('COSTO PROVEEDOR'),n:ix('NOTAS'),id:ix('ID'),h:ix('HORA')};
  const out=[];for(const r of R.slice(1)){const fecha=parseFecha(r[I.f]);if(!fecha)continue;const t=String(r[I.t]||'').trim();if(!t)continue;
   const pv=String(r[I.p]==null?'':r[I.p]).trim(),q=num(r[I.q])||1;
   const hora=parseHora(r[I.f])||(I.h>=0?parseHora(r[I.h]):'');
-  out.push({fecha,hora,cliente:String(r[I.c]||'').trim(),gestor:norm(r[I.g]),tramite:t,cantidad:q,precio:pv===''?null:num(pv),subtotal:String(r[I.s]||'').trim()===''?null:num(r[I.s]),prov:String(r[I.pr]||'').trim().toUpperCase().replace(/\s+/g,' '),notas:r[I.n]||'',id:r[I.id]||''})}
+  out.push({fecha,hora,cliente:String(r[I.c]||'').trim(),gestor:norm(r[I.g]),tramite:t,cantidad:q,precio:pv===''?null:num(pv),subtotal:String(r[I.s]||'').trim()===''?null:num(r[I.s]),prov:String(r[I.pr]||'').trim().toUpperCase().replace(/\s+/g,' '),costo:(I.cp>=0&&String(r[I.cp]||'').trim()!=='')?num(r[I.cp]):null,notas:r[I.n]||'',id:r[I.id]||''})}
  return out}
 function nvCostos(text){const R=parseCSV(text);if(!R.length)return {};
  const isH=r=>r.some(c=>norm(c)==='PROVEEDOR');let i0=isH(R[0])?0:R.findIndex(isH);if(i0<0)i0=0;
@@ -373,9 +373,12 @@ function nvCliRows(N){N=nvCliFix(N);const pS=new Set();return N.filter(x=>norm(x
    if(cat&&!sinP)Object.assign(it,{tramite:cat[0],unit,subtotal:sub,santi:cat[1]});
    else Object.assign(it,{tramite:'Otros: '+t0,unit,subtotal:sub,santi:null,otros:true,texto:t0+(sinP?' (sin PRECIO)':''),sinPrecio:sinP})}
   return {fecha:x.fecha,hora:x.hora||'',cliente,gestor,items:[it],abono:pe,ent:pe>0,subdia:0,src:'bot',id:x.id||'',abonoTs:ctx.ts+(safK?'|'+safK:''),abonoCtx:ctx}})}
-function nvProvRows(N,C){const M=nvMap();return N.filter(x=>norm(x.tramite)!='ABONO'&&!/^\s*costo interno/i.test(String(x.notas||''))).map(x=>{const p=nvProvName(x.prov);const t0=String(x.tramite||'').trim(),t=t0.replace(/\s*\(fuera de cat[aá]logo\)\s*/ig,' ').replace(/\s+/g,' ').trim();
+function nvProvRows(N,C){const M=nvMap();return N.filter(x=>{if(norm(x.tramite)=='ABONO')return false;const isCI=/^\s*costo interno/i.test(String(x.notas||''));if(!isCI)return true;return norm(x.tramite)=='BUSQUEDA'&&x.costo!=null&&x.costo>0}).map(x=>{const p=nvProvName(x.prov);const t0=String(x.tramite||'').trim(),t=t0.replace(/\s*\(fuera de cat[aá]logo\)\s*/ig,' ').replace(/\s+/g,' ').trim();
+  const isBusqCI=/^\s*costo interno/i.test(String(x.notas||''))&&norm(t)=='BUSQUEDA'&&x.costo!=null&&x.costo>0;
+  const cp=C[p]||{};
+  if(isBusqCI){const g=nvCostGet(cp,'GENERACION DE IDCIF');const cost=g.has?g.cost:(x.costo>0?x.costo:0);const st=Math.round(cost*x.cantidad*100)/100;return {fecha:x.fecha,prov:p,items:[{t:'IDCIF',c:x.cantidad,st,sc:!g.has&&!(x.costo>0),orig:x.tramite}],total:st,sub:st,src:'bot',sinProv:/NUEVOS PEDIDOS/.test(p)||!x.prov}}
   const vb=norm(t)=='RFC NORMAL'&&/via busqueda/.test(sinAc(String(x.notas||'')).toLowerCase());const col=vb?'CLON':norm(nvMapGet(M,t)||nvMapGet(M,t0)||'');const lab=vb?'RFC verificable':(col?(NV_PLAB[col]||col):t0);
-  const cp=C[p]||{};const g=nvCostGet(cp,col);const cost=g.has?g.cost:0;const st=Math.round(cost*x.cantidad*100)/100;
+  const g=nvCostGet(cp,col);const cost=g.has?g.cost:0;const st=Math.round(cost*x.cantidad*100)/100;
   return {fecha:x.fecha,prov:p,items:[{t:lab,c:x.cantidad,st,sc:!g.has,orig:x.tramite}],total:st,sub:st,src:'bot',sinProv:/NUEVOS PEDIDOS/.test(p)||!x.prov}})}
 function nvMerge(oldRows,newRows){const cut=nvCut();return oldRows.filter(r=>r.fecha<cut).concat(newRows.filter(r=>r.fecha>=cut))}
 function nvFuente(d,h){const cut=nvCut();return 'Fuente: '+(h<cut?'hoja anterior':d>=cut?'bot':'hoja anterior (< '+cut.split('-').reverse().join('/')+') + bot')}
@@ -589,7 +592,7 @@ document.getElementById('expT').onclick=()=>{CORTES.forEach(c=>OPEN.add(clKey(c)
 try{clPagosMigrar()}catch(e){}
  try{const A=ls('cl_ajuste',{});let ch=false;for(const id in A){if(clAjusteEsTypo(A[id]&&A[id].monto)){A[id].monto=0;ch=true}}if(ch)ss('cl_ajuste',A)}catch(e){}
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v56</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v57</footer>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 function draw(){const B=document.getElementById('telbox');const T=g('telefonos'),P=g('pv_telefonos');const C={};for(const k in T){const n=N(k);if(!C[n]&&/\d{10}/.test(String(T[k]).replace(/\D/g,"")))C[n]=T[k]}
@@ -661,26 +664,56 @@ function rebuild(){const[d,h]=gen();const cr=ls('pv_rangos',{}),ad=ls('pv_agrega
  PC=[...S].sort((a,b)=>a.localeCompare(b)).map(p=>{const x=rangoGet(cr[p],d,h);const c=pOne(ROWS,p,x?x[0]:d,x?x[1]:h);c.custom=!!x;return c});ss('pv_ultimos',PC)}
 function setRango(p,d,h){const cr=ls('pv_rangos',{});const[gd,gh]=gen();rangoWrite(cr,p,d,h,gd,gh);ss('pv_rangos',cr);rebuild();render()}
 function estado(c){return ls(stKey(c),{})}
-function prepagoMap(){const m=ls('pv_prepago',null);return m||{'MEGASISTEMAS':true}}
+const PV_PLAN_DEF={'RFC MERCEDES':{monto:800,ultimoPago:'2026-12-10',vence:'2027-01-10',avisoDias:2}};
+function planCfg(p){const P=ls('pv_planes',{});const d=PV_PLAN_DEF[p];return d?Object.assign({},d,P[p]||{}):(P[p]||null)}
+function planSave(p,c){const P=ls('pv_planes',{});P[p]=c;ss('pv_planes',P)}
+const isPlan=p=>!!planCfg(p);
+function addMonthsISO(iso,m){const[y,mo,d]=iso.split('-').map(Number);const dt=new Date(y,mo-1+m,d);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function daysDiffISO(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+function planAlertHtml(p,pl){const d=daysDiffISO(hoyISO(),pl.vence),av=pl.avisoDias==null?2:+pl.avisoDias;
+ if(d<0)return '<div class="bad plan-alert" style="font-weight:bold;background:#fee2e2;padding:6px 8px;border-radius:6px;margin:6px 0">⛔ Plan mensual de '+esc(p)+' VENCIDO hace '+(-d)+' día(s) ('+pFd(pl.vence)+') — renovar '+pM(pl.monto)+'/mes</div>';
+ if(d===0)return '<div class="bad plan-alert" style="font-weight:bold;background:#fee2e2;padding:6px 8px;border-radius:6px;margin:6px 0">⚠️ Plan mensual de '+esc(p)+' vence HOY ('+pFd(pl.vence)+') — renovar '+pM(pl.monto)+'/mes</div>';
+ if(d<=av)return '<div class="bad plan-alert" style="font-weight:bold;background:#fef3c7;color:#92400e;padding:6px 8px;border-radius:6px;margin:6px 0">⚠️ Renovar pronto: el plan de '+esc(p)+' ('+pM(pl.monto)+'/mes) vence en '+d+' día(s) ('+pFd(pl.vence)+')</div>';
+ return ''}
+function prepagoMap(){const m=ls('pv_prepago',null);return m||{'MEGASISTEMAS':true,'RFC MERCEDES':true}}
 const isPre=p=>!!prepagoMap()[p];
 function setPre(p,v){const m=prepagoMap();m[p]=!!v;ss('pv_prepago',m)}
-function credCfg(p){const C=ls('pv_credito',{});return Object.assign({saldo:p=='MEGASISTEMAS'?7.5:0,fecha:'2026-10-25',incl:false,recargas:[]},C[p]||{})}
+function credCfg(p){const C=ls('pv_credito',{});return Object.assign({saldo:p=='MEGASISTEMAS'?4.75:0,fecha:p=='MEGASISTEMAS'?'2026-12-19':'2026-10-25',incl:false,recargas:[]},C[p]||{})}
 function credSave(p,c){const C=ls('pv_credito',{});C[p]=c;ss('pv_credito',C)}
 function credCalc(p){const c=credCfg(p);const byD={};let cons=0;for(const r of ROWS){if(r.prov!=p)continue;if(c.incl?r.fecha<c.fecha:r.fecha<=c.fecha)continue;const q=r.items.reduce((a,i)=>a+(+i.c||0),0);if(!q)continue;byD[r.fecha]=(byD[r.fecha]||0)+q;cons+=q}
- const rec=c.recargas.reduce((a,x)=>a+(+x.cred||0),0);return {c,cons,rec,saldo:Math.round((+c.saldo+rec-cons)*100)/100,byD}}
-function renderCred(){const R=$('pcred');const ps=Object.keys(prepagoMap()).filter(isPre).sort();if(!ps.length){R.hidden=true;return}R.hidden=false;
- R.innerHTML='<h2 style="margin-top:0;font-size:1.1rem">💳 Créditos prepago</h2>'+ps.map((p,ix)=>{const k=credCalc(p),c=k.c;const w=k.saldo<0?'<div class="bad" style="font-weight:bold">⛔ Saldo NEGATIVO – recargar ya</div>':k.saldo<=2?'<div class="bad" style="font-weight:bold">⚠️ Recargar pronto</div>':'';
+ const rec=(c.recargas||[]).filter(x=>!x.fecha||x.fecha>=c.fecha).reduce((a,x)=>a+(+x.cred||0),0);return {c,cons,rec,saldo:Math.round((+c.saldo+rec-cons)*100)/100,byD}}
+function renderCred(){const R=$('pcred');const planProvs=[...new Set([...Object.keys(PV_PLAN_DEF),...Object.keys(ls('pv_planes',{}))])].sort();
+ const credProvs=Object.keys(prepagoMap()).filter(p=>isPre(p)&&!isPlan(p)).sort();
+ if(!credProvs.length&&!planProvs.length){R.hidden=true;return}R.hidden=false;
+ const hoy=hoyISO();
+ const credHtml=credProvs.length?('<h2 style="margin-top:0;font-size:1.1rem">💳 Créditos prepago</h2>'+credProvs.map(p=>{const k=credCalc(p),c=k.c;
+  const w=k.saldo<0?'<div class="bad cred-alert" style="font-weight:bold">⛔ Saldo NEGATIVO – recargar ya</div>':k.saldo<2?'<div class="bad cred-alert" style="font-weight:bold">⚠️ Recargar pronto</div>':'';
+  const stale=c.fecha<hoy?`<div class="tag cred-stale" style="background:#fef3c7;color:#92400e;display:inline-block;margin:4px 0">🔄 Base: ${pFd(c.fecha)} (anterior a hoy ${pFd(hoy)}) — actualiza el saldo real del día</div>`:'';
   const ds=Object.keys(k.byD).sort();
-  return `<div class="card" data-p="${esc(p)}" style="margin-bottom:8px"><h3><span>${esc(p)} <span class="tag" style="background:#dbeafe">Prepago</span></span></h3>
-  <div class="kpis"><div class="kpi"><small>Saldo inicial</small><b>${c.saldo}</b></div><div class="kpi"><small>Recargas</small><b>+${k.rec}</b></div><div class="kpi"><small>Consumido</small><b>-${k.cons}</b></div><div class="kpi" style="${k.saldo<=2?'background:#fee2e2;color:#b91c1c':''}"><small>Saldo actual</small><b>${k.saldo}</b></div></div>${w}
-  <div class="row" style="font-size:.8rem;align-items:end"><label>Saldo inicial<input type="number" step="0.5" class="cs" value="${c.saldo}" style="width:80px"></label><label>Fecha base<input type="date" class="cf" value="${c.fecha}"></label><label><input type="checkbox" class="ci" ${c.incl?'checked':''}> incluir el día base</label></div>
-  <div class="row" style="font-size:.8rem;align-items:end"><label>Fecha<input type="date" class="rd" value="${hoyISO()}"></label><label>Créditos<input type="number" step="0.5" class="rc" style="width:70px"></label><label>Monto $<input type="number" step="0.01" class="rm" style="width:90px"></label><label style="flex:1">Nota<input class="rn"></label><button class="ra">Agregar recarga</button></div>
-  ${c.recargas.length?`<table><tr><th>Recarga</th><th>Créditos</th><th>Monto</th><th>Nota</th><th></th></tr>${c.recargas.map((x,i)=>`<tr><td>${pFd(x.fecha)}</td><td>+${x.cred}</td><td>${x.monto!=null&&x.monto!==''?pM(x.monto):''}</td><td>${esc(x.nota||'')}</td><td><button class="sec rx" data-i="${i}">🗑</button></td></tr>`).join('')}</table>`:''}
-  <details><summary>Consumo por fecha (${k.cons})</summary><table><tr><th>Fecha</th><th>Trámites</th></tr>${ds.map(d=>`<tr><td>${pFd(d)}</td><td>${k.byD[d]}</td></tr>`).join('')||'<tr><td colspan="2">Sin consumo desde la fecha base</td></tr>'}</table></details></div>`}).join('');
- R.querySelectorAll('.card').forEach(el=>{const p=el.dataset.p;const up=f=>{const c=credCfg(p);f(c);credSave(p,c);renderCred()};
+  return `<div class="card cred-card" data-p="${esc(p)}" style="margin-bottom:8px"><h3><span>${esc(p)} <span class="tag" style="background:#dbeafe">Prepago</span> <span class="tag" style="background:#e2e8f0">Base: ${pFd(c.fecha)}</span></span></h3>
+  <div class="kpis"><div class="kpi"><small>Saldo inicial</small><b>${c.saldo}</b></div><div class="kpi"><small>Recargas (desde base)</small><b>+${k.rec}</b></div><div class="kpi"><small>Consumido</small><b>-${k.cons}</b></div><div class="kpi" style="${k.saldo<2?'background:#fee2e2;color:#b91c1c':''}"><small>Saldo actual</small><b>${k.saldo}</b></div></div>${w}${stale}
+  <div class="row" style="font-size:.82rem;align-items:end;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:8px;margin:6px 0"><label><b>Saldo real hoy (${pFd(hoy)})</b><input type="number" step="0.01" class="cal-v" value="${k.saldo}" style="width:95px"></label><button class="cal-btn">Actualizar saldo de hoy</button><span style="font-size:.75rem;color:#475569">Ajusta saldo inicial y fecha base a hoy sin crear recarga falsa</span></div>
+  <div class="row" style="font-size:.8rem;align-items:end"><label>Saldo inicial<input type="number" step="0.01" class="cs" value="${c.saldo}" style="width:80px"></label><label>Fecha base<input type="date" class="cf" value="${c.fecha}"></label><label><input type="checkbox" class="ci" ${c.incl?'checked':''}> incluir el día base</label></div>
+  <div class="row" style="font-size:.8rem;align-items:end"><label>Fecha<input type="date" class="rd" value="${hoy}"></label><label>Créditos<input type="number" step="0.5" class="rc" style="width:70px"></label><label>Monto $<input type="number" step="0.01" class="rm" style="width:90px"></label><label style="flex:1">Nota<input class="rn"></label><button class="ra">Agregar recarga</button></div>
+  ${c.recargas.length?`<table><tr><th>Recarga</th><th>Créditos</th><th>Monto</th><th>Nota</th><th></th></tr>${c.recargas.map((x,i)=>`<tr style="${x.fecha&&x.fecha<c.fecha?'opacity:.5':''}"><td>${pFd(x.fecha)}${x.fecha&&x.fecha<c.fecha?' <small>(antes de base)</small>':''}</td><td>+${x.cred}</td><td>${x.monto!=null&&x.monto!==''?pM(x.monto):''}</td><td>${esc(x.nota||'')}</td><td><button class="sec rx" data-i="${i}">🗑</button></td></tr>`).join('')}</table>`:''}
+  <details><summary>Consumo por fecha (${k.cons})</summary><table><tr><th>Fecha</th><th>Trámites</th></tr>${ds.map(d=>`<tr><td>${pFd(d)}</td><td>${k.byD[d]}</td></tr>`).join('')||'<tr><td colspan="2">Sin consumo desde la fecha base</td></tr>'}</table></details></div>`}).join('')):'';
+ const planHtml=planProvs.length?('<h2 style="margin-top:'+(credHtml?'12px':'0')+';font-size:1.1rem">📅 Planes prepago mensuales</h2>'+planProvs.map(p=>{const pl=planCfg(p);const d=daysDiffISO(hoy,pl.vence);const al=planAlertHtml(p,pl);
+  const est=d<0?'Vencido ('+(-d)+' d)':d===0?'Vence hoy':'Faltan '+d+' días';
+  return `<div class="card plan-card" data-plan="${esc(p)}" style="margin-bottom:8px"><h3><span>${esc(p)} <span class="tag" style="background:#dbeafe">Plan mensual</span></span></h3>
+  <div class="kpis"><div class="kpi"><small>Mensualidad</small><b>${pM(pl.monto)}</b></div><div class="kpi"><small>Último pago</small><b>${pFd(pl.ultimoPago)}</b></div><div class="kpi"><small>Próximo vencimiento</small><b>${pFd(pl.vence)}</b></div><div class="kpi" style="${d<=(pl.avisoDias==null?2:+pl.avisoDias)?'background:#fee2e2;color:#b91c1c':''}"><small>Renovación</small><b>${est}</b></div></div>${al}
+  <div class="row" style="font-size:.8rem;align-items:end"><label>Mensualidad $<input type="number" step="1" class="pl-m" value="${pl.monto}" style="width:90px"></label><label>Último pago<input type="date" class="pl-u" value="${pl.ultimoPago}"></label><label>Vence<input type="date" class="pl-v" value="${pl.vence}"></label><button class="pl-ren">Registrar renovación (+1 mes)</button></div></div>`}).join('')):'';
+ R.innerHTML=credHtml+planHtml;
+ R.querySelectorAll('.cred-card').forEach(el=>{const p=el.dataset.p;const up=f=>{const c=credCfg(p);f(c);credSave(p,c);renderCred()};
+  el.querySelector('.cal-btn').onclick=()=>{const v=parseFloat(el.querySelector('.cal-v').value);if(isNaN(v))return alert('Ingresa el saldo real de hoy');up(c=>{c.saldo=Math.round(v*100)/100;c.fecha=hoyISO();c.incl=false})};
   el.querySelector('.cs').onchange=e=>up(c=>c.saldo=parseFloat(e.target.value)||0);el.querySelector('.cf').onchange=e=>{if(e.target.value)up(c=>c.fecha=e.target.value)};el.querySelector('.ci').onchange=e=>up(c=>c.incl=e.target.checked);
   el.querySelector('.ra').onclick=()=>{const n=parseFloat(el.querySelector('.rc').value);if(!n)return alert('Créditos inválidos');const m=el.querySelector('.rm').value;up(c=>c.recargas.push({fecha:el.querySelector('.rd').value||hoyISO(),cred:n,monto:m===''?null:parseFloat(m),nota:el.querySelector('.rn').value}))};
-  el.querySelectorAll('.rx').forEach(b=>b.onclick=()=>{if(confirm('¿Borrar recarga?'))up(c=>c.recargas.splice(+b.dataset.i,1))})})}
+  el.querySelectorAll('.rx').forEach(b=>b.onclick=()=>{if(confirm('¿Borrar recarga?'))up(c=>c.recargas.splice(+b.dataset.i,1))})});
+ R.querySelectorAll('.plan-card').forEach(el=>{const p=el.dataset.plan;const up=f=>{const pl=planCfg(p);f(pl);planSave(p,pl);renderCred();render()};
+  el.querySelector('.pl-m').onchange=e=>up(pl=>pl.monto=parseFloat(e.target.value)||0);
+  el.querySelector('.pl-u').onchange=e=>{if(e.target.value)up(pl=>pl.ultimoPago=e.target.value)};
+  el.querySelector('.pl-v').onchange=e=>{if(e.target.value)up(pl=>pl.vence=e.target.value)};
+  el.querySelector('.pl-ren').onclick=()=>{const h=hoyISO();up(pl=>{const base=pl.vence&&pl.vence>=h?pl.vence:h;pl.ultimoPago=h;pl.vence=addMonthsISO(base,1)})}})
+}
 function stLabel(e){if(e.pagado)return '💵 Pagado '+pFd(e.pagado.fecha)+(Math.abs(e.pagado.monto-e.pagado.montoCorte)>0.009?' ⚠️':'');if(e.aprobado)return '✅ Aprobado '+pFd(e.aprobado);if(e.enviado)return '📤 Enviado '+pFd(e.enviado);return '⏳ Pendiente'}
 function render(){const B=$('pcortes');B.innerHTML='';
  let A=$('padd');if(!A){A=document.createElement('div');A.id='padd';A.className='row';A.style.margin='8px 0';B.parentNode.insertBefore(A,B)}
@@ -688,16 +721,16 @@ function render(){const B=$('pcortes');B.innerHTML='';
  A.innerHTML=ROWS.length?`<label style="flex:1">Agregar proveedor<select id="paddSel"><option value="">— elegir —</option>${all.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>`:'';
  if(ROWS.length)$('paddSel').onchange=e=>{const p=e.target.value;if(!p)return;const ad=ls('pv_agregados',[]);if(!ad.includes(p))ad.push(p);ss('pv_agregados',ad);rebuild();render()};const ph=ls('pv_telefonos',{});
  for(const c of PC){const e=estado(c);const el=document.createElement('div');el.className='card';let f='',rows='';
-  pFill(c);c.texto=pTexto(c);const SC=' <span class="tag" style="background:#fed7aa;color:#9a3412">SIN COSTO</span>';
-  for(const g of pGrupos(c)){rows+=`<tr><td>${esc(g.t)}${g.sc?SC:''}</td><td style="text-align:right">${g.c}</td><td style="text-align:right">${g.pu!=null?pMx(g.pu):'—'}</td><td style="text-align:right">${g.hasSt?pMx(g.st):'—'}</td></tr>`}
+  pFill(c);c.texto=pTexto(c);const pl=planCfg(c.prov);const SC=' <span class="tag" style="background:#fed7aa;color:#9a3412">SIN COSTO</span>';
+  for(const g of pGrupos(c)){rows+=`<tr><td>${esc(g.t)}${g.sc&&!pl?SC:''}</td><td style="text-align:right">${g.c}</td><td style="text-align:right">${g.pu!=null?pMx(g.pu):'—'}</td><td style="text-align:right">${g.hasSt?pMx(g.st):'—'}</td></tr>`}
   const dias=[...new Set(c.lineas.map(l=>l.fecha))].sort();let det='';for(const dd of dias){const sub={prov:c.prov,lineas:c.lineas.filter(l=>l.fecha==dd)};const gs=pGrupos(sub);const n=sub.lineas.reduce((a,l)=>a+(+l.c||0),0),t=sub.lineas.reduce((a,l)=>a+(+l.st||0),0);
-   det+=`<details style="font-size:.85rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px"><summary>${pFd(dd)} — ${n} trámites · ${pMx(t)}</summary><table><tr><th>Tipo</th><th style="text-align:right">Cant.</th><th style="text-align:right">P. unit.</th><th style="text-align:right">Importe</th></tr>${gs.map(g=>`<tr><td>${esc(g.t)}${g.sc?SC:''}</td><td style="text-align:right">${g.c}</td><td style="text-align:right">${g.pu!=null?pMx(g.pu):'—'}</td><td style="text-align:right">${g.hasSt?pMx(g.st):'—'}</td></tr>`).join('')}</table></details>`}
+   det+=`<details style="font-size:.85rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px"><summary>${pFd(dd)} — ${n} trámites · ${pMx(t)}</summary><table><tr><th>Tipo</th><th style="text-align:right">Cant.</th><th style="text-align:right">P. unit.</th><th style="text-align:right">Importe</th></tr>${gs.map(g=>`<tr><td>${esc(g.t)}${g.sc&&!pl?SC:''}</td><td style="text-align:right">${g.c}</td><td style="text-align:right">${g.pu!=null?pMx(g.pu):'—'}</td><td style="text-align:right">${g.hasSt?pMx(g.st):'—'}</td></tr>`).join('')}</table></details>`}
   const dif=e.pagado&&Math.abs(e.pagado.monto-c.monto)>0.009;
-  el.innerHTML=`<h3><span>${esc(c.prov)} · ${pFd(c.desde)} al ${pFd(c.hasta)}${/NUEVOS PEDIDOS|SIN PROVEEDOR/.test(c.prov)?' <span class="tag" style="background:#fed7aa;color:#9a3412">⚠ Sin proveedor asignado</span>':''}${c.lineas.some(l=>l.sc)?' <span class="tag" style="background:#fed7aa;color:#9a3412">⚠ SIN COSTO</span>':''}</span><span>${isPre(c.prov)?'<span class="tag" style="background:#dbeafe">Prepago</span> ':''}<label style="font-size:.75rem"><input type="checkbox" class="pre" ${isPre(c.prov)?'checked':''}> Prepago</label> <button class="gear" title="Teléfono">⚙️</button></span></h3>
+  el.innerHTML=`<h3><span>${esc(c.prov)} · ${pFd(c.desde)} al ${pFd(c.hasta)}${/NUEVOS PEDIDOS|SIN PROVEEDOR/.test(c.prov)?' <span class="tag" style="background:#fed7aa;color:#9a3412">⚠ Sin proveedor asignado</span>':''}${!pl&&c.lineas.some(l=>l.sc)?' <span class="tag" style="background:#fed7aa;color:#9a3412">⚠ SIN COSTO</span>':''}</span><span>${isPre(c.prov)?'<span class="tag" style="background:#dbeafe">Prepago</span> ':''}<label style="font-size:.75rem"><input type="checkbox" class="pre" ${isPre(c.prov)?'checked':''}> Prepago</label> <button class="gear" title="Teléfono">⚙️</button></span></h3>
   <div class="row" style="font-size:.8rem;align-items:end"><label>Inicio<input type="date" class="ri" value="${c.desde}"></label><label>Fin<input type="date" class="rf" value="${c.hasta}"></label><button class="sec rr" style="font-size:.75rem;padding:4px 8px">Restablecer</button>${c.custom?'<span class="tag" style="background:#fef3c7">Rango personalizado</span>':''}${ls('pv_agregados',[]).includes(c.prov)?'<button class="sec rq" style="font-size:.75rem;padding:4px 8px">Quitar</button>':''}</div>
   <div style="font-size:.8rem;color:#475569">Del ${pFd(c.desde)} al ${pFd(c.hasta)} · ${nvFuente(c.desde,c.hasta)} · Tel: ${ph[c.prov]||'<i>sin teléfono</i>'}</div>
   <div style="overflow-x:auto"><table><tr><th>Tipo de trámite</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Precio unit.</th><th style="text-align:right">Importe</th></tr>${rows}</table></div>
-  ${isPre(c.prov)?'<div style="text-align:right"><span class="tag" style="background:#dbeafe">Prepago · consume créditos (no se paga)</span> '+c.lineas.reduce((a,l)=>a+(+l.c||0),0)+' trámites</div>':`<div style="font-size:1.05rem;text-align:right"><b>MONTO A PAGAR: ${pM(c.monto)}</b></div><div style="font-size:.85rem;text-align:right">Pagado: ${pM(pPagado(c))} · Saldo: ${pM(Math.round((c.monto-pPagado(c))*100)/100)}</div>`}
+  ${pl?('<div style="text-align:right"><span class="tag" style="background:#dbeafe">Plan prepago '+pM(pl.monto)+'/mes · vence '+pFd(pl.vence)+'</span> <b>'+c.lineas.reduce((a,l)=>a+(+l.c||0),0)+' trámites</b> ($0 c/u)</div>'+planAlertHtml(c.prov,pl)):isPre(c.prov)?'<div style="text-align:right"><span class="tag" style="background:#dbeafe">Prepago · consume créditos (no se paga)</span> '+c.lineas.reduce((a,l)=>a+(+l.c||0),0)+' trámites</div>':`<div style="font-size:1.05rem;text-align:right"><b>MONTO A PAGAR: ${pM(c.monto)}</b></div><div style="font-size:.85rem;text-align:right">Pagado: ${pM(pPagado(c))} · Saldo: ${pM(Math.round((c.monto-pPagado(c))*100)/100)}</div>`}
   ${dias.length?`<div><div style="font-size:.85rem;font-weight:600;margin-top:4px">Detalle por día (toca para abrir)</div>${det}</div>`:''}
   ${isPre(c.prov)?'':`<div><span class="tag">${stLabel(e)}</span>${dif?` <span class="bad">Diferencia: ${pM(e.pagado.monto-c.monto)}</span>`:''}${e.pagado&&e.pagado.montoCorte!=null&&Math.abs(e.pagado.montoCorte-c.monto)>0.009?` <span class="bad">El corte cambió desde el pago (antes ${pM(e.pagado.montoCorte)})</span>`:''}</div>
   <div class="row"><button class="wa b1">Enviar corte</button><button class="sec b2">Marcar aprobado</button><button class="b3">Registrar pago</button><button class="sec b4">Reiniciar</button>${e.pagado&&e.pagado.id?'<button class="sec b5">Ver comprobante</button>':''}</div>`}`;
