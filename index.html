@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v63</title>
+<title>Cortes semanales v64</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -66,7 +66,7 @@ tr.rs-go:hover td{background:#f0fdfa}
  .mc-hint{font-size:.75rem;color:#64748b;margin:0 0 2px}
 }
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v63</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v64</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <div id="disco" class="disco" hidden aria-live="polite"><div class="disco-card"><div class="disco-txt" id="discoTxt"></div><div class="disco-bar" id="discoBar"><i id="discoFill"></i></div><div class="disco-alerta" id="discoAlerta" hidden>⚠️ Espacio bajo, revisar limpieza</div></div></div>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
@@ -167,6 +167,9 @@ function mergeVal(k,a,b,aNewer){ // a=local,b=remoto (strings)
  if(k=='cl_rangos'||k=='pv_rangos'){const AA=isObj(A)?A:{},BB=isObj(B)?B:{};if(isObj(A)||isObj(B))return JSON.stringify(mergeRangos(AA,BB,aNewer))}
  if(k=='cl_pagos'){const AA=isObj(A)?A:{},BB=isObj(B)?B:{};if(isObj(A)||isObj(B))return JSON.stringify(mergePagosCli(AA,BB,aNewer))}
  if(k=='cl_ajuste'){const AA=isObj(A)?A:{},BB=isObj(B)?B:{};if(isObj(A)||isObj(B)){const R={};for(const id of new Set([...Object.keys(AA),...Object.keys(BB)])){const x=AA[id],y=BB[id];R[id]=!x?y:!y?x:((x.t||0)===(y.t||0)?(aNewer?x:y):((x.t||0)>(y.t||0)?x:y))}return JSON.stringify(R)}}
+ /* v64: limpieza mensual — el corte limpio de cada cliente solo avanza (se queda la fecha más reciente); el mes de la última limpieza es el mayor */
+ if(k=='cl_corte_limpio'){const AA=isObj(A)?A:{},BB=isObj(B)?B:{};if(isObj(A)||isObj(B)){const R={};for(const id of new Set([...Object.keys(AA),...Object.keys(BB)])){const x=AA[id],y=BB[id];const dx=x&&typeof x=='object'?String(x.desde||''):String(x||''),dy=y&&typeof y=='object'?String(y.desde||''):String(y||'');R[id]=!x?y:!y?x:(dx>dy?x:dy>dx?y:(((x&&x.t)||0)>=((y&&y.t)||0)?x:y))}return JSON.stringify(R)}}
+ if(k=='cl_ultima_limpieza_mes'){const a1=typeof A=='string'?A:'',b1=typeof B=='string'?B:'';if(a1||b1)return JSON.stringify(a1>=b1?a1:b1)}
  if(k=='cl_abono_dec'){const AA=isObj(A)?A:{},BB=isObj(B)?B:{};if(isObj(A)||isObj(B)){const R={};for(const id of new Set([...Object.keys(AA),...Object.keys(BB)])){const a=AA[id],b=BB[id];R[id]=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b)}return JSON.stringify(R)}}
  if(isObj(A)&&isObj(B)){const R=aNewer?{...B,...A}:{...A,...B};return JSON.stringify(R)}
  if(Array.isArray(A)&&Array.isArray(B)){const seen=new Set,R=[];for(const x of (aNewer?A.concat(B):B.concat(A))){const s=JSON.stringify(x);if(!seen.has(s)){seen.add(s);R.push(x)}}return JSON.stringify(R)}
@@ -495,7 +498,7 @@ function clPagosDe(id){const M=clPagosMigrar(),n=clNormId(id),seen=new Set(),out
  for(const k of Object.keys(M||{})){if(k!==id&&clNormId(k)!==n)continue;for(const p of(M[k]||[])){if(!p||typeof p!=='object')continue;const pid=p.id||(k+':'+(p.fecha||'')+':'+(+p.monto||0)+':'+(p.nota||''));if(seen.has(pid))continue;seen.add(pid);out.push(Object.assign({},p,{id:pid,fecha:clFechaISO(p.fecha),monto:+p.monto||0}))}}
  return out}
 function clPagosApp(id,desde){return clPagosDe(id).filter(p=>clPagoVigente(p,desde))}
-function clPagosPeriodo(c){if(!c)return[];const bot=(c.abonos||[]).filter(a=>+a.monto>0&&!a.atipico);return clPagosApp(c.id,null).filter(p=>{const f=clFechaISO(p.fecha);if(!f||f<c.desde||f>c.hasta)return false;return !bot.some(b=>clFechaISO(b.fecha)===f&&Math.abs((+b.monto||0)-(+p.monto||0))<0.009)})}
+function clPagosPeriodo(c){if(!c)return[];const _cl=c.corteLimpio||'';const bot=(c.abonos||[]).filter(a=>+a.monto>0&&!a.atipico);return clPagosApp(c.id,null).filter(p=>{if(_cl&&clPagoAntesCorte(p,_cl))return false;const f=clFechaISO(p.fecha);if(!f||f<c.desde||f>c.hasta)return false;return !bot.some(b=>clFechaISO(b.fecha)===f&&Math.abs((+b.monto||0)-(+p.monto||0))<0.009)})}
 function clRowId(r){return r.gestor=='CANEK'?'CANEK|'+String(r.cliente||'').trim().toUpperCase():(r.gestor||'SIN GESTOR')}
 function clAbonoDecGet(bid){if(!bid)return null;const D=ls('cl_abono_dec',{});return D[bid]||null}
 function clClearAbonoDec(bid){if(!bid)return;const D=ls('cl_abono_dec',{});delete D[bid];ss('cl_abono_dec',D);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}
@@ -511,10 +514,30 @@ function clPagoDelRango(id,d,h){const M=clPagosMigrar(),n=clNormId(id);let ch=fa
 function clFifo(lineas,pagos){const L=lineas.map(l=>Object.assign({},l,{pagado:0,pend:Math.round((+l.subtotal||0)*100)/100,edo:'no'}));let cred=0;for(const p of pagos){let left=Math.round((+p.monto||0)*100)/100;for(const l of L){if(left<=0.009)break;if(l.pend<=0.009)continue;const use=Math.min(l.pend,left);l.pagado=Math.round((l.pagado+use)*100)/100;l.pend=Math.round((l.pend-use)*100)/100;left=Math.round((left-use)*100)/100}cred=Math.round((cred+left)*100)/100}for(const l of L)l.edo=l.pend<=0.009?'pagado':l.pagado>0.009?'parcial':'no';return{lineas:L,cred}}
 function clPagoCerrado(p,t){if(!p||!t)return false;const f=clFechaISO(p.fecha);if(f)return false;const m=String(p.id||'').match(/^leg:.+:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2}):/);return !!(m&&m[2]<t)}
 function clPagoEsAnterior(p,t,promo){if(!p||!t)return false;const raw=promo?promoPagoFecha(promo,p):(p.fecha||'');const f=clFechaISO(raw);if(f)return f<t;return clPagoCerrado(p,t)}
-function clArrastre(c,hist,hs){const A=ls('cl_ajuste',{})[c.id]||{};c.prepago=clEsPre(c.id);
+/* v64: limpieza mensual de clientes en $0 (solo en Cortes; la hoja de Google nunca se toca) */
+let CL_LIMPIA_OFF=false;
+function clLimpioRec(id){const M=ls('cl_corte_limpio',{});if(!M||typeof M!='object')return null;const n=clNormId(id);let best=null,bd='';
+ for(const k of Object.keys(M)){if(k!==id&&clNormId(k)!==n)continue;const v=M[k];const d=v&&typeof v=='object'?String(v.desde||''):String(v||'');if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>bd){bd=d;best=v&&typeof v=='object'?v:{desde:d}}}
+ return best}
+function clPagoAntesCorte(p,L){if(!p||!L)return false;const f=clFechaISO(p.fecha);if(f&&/^\d{4}-\d{2}-\d{2}$/.test(f))return f<L;const m=String(p.id||'').match(/^leg:.+:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2}):/);return !!(m&&m[2]<L)}
+function clSaldoAntesDe(id,L,hist){const prev=CL_LIMPIA_OFF;CL_LIMPIA_OFF=true;const out=[];
+ try{const promo=promoDeId(id);const fases=promo?['pre','promo']:[undefined];
+  for(const fase of fases){const c={id:id,desde:L,hasta:L,lineas:[],abonos:[],subtotal:0,totalAbonos:0,total:0,pagado:0,otros:[],gestor:String(id).split('|')[0],cliente:String(id).indexOf('|')>=0?String(id).split('|').slice(1).join('|'):null};if(fase)c.fase=fase;
+   clArrastre(c,hist||null,clArr());out.push(Math.round(((+c.dbgDeuda||0)-(+c.dbgCredIni||0))*100)/100)}}
+ finally{CL_LIMPIA_OFF=prev}
+ return out}
+function clCorteAplicable(id,hist){if(CL_LIMPIA_OFF)return '';const r=clLimpioRec(id);if(!r)return '';const L=r.desde;
+ try{const b=clSaldoAntesDe(id,L,hist);return b.every(x=>Math.abs(x)<=0.01)?L:''}catch(e){console.warn('corte limpio',e);return ''}}
+function clArrastre(c,hist,hs){let A=ls('cl_ajuste',{})[c.id]||{};c.prepago=clEsPre(c.id);
+ /* v64: si el cliente quedó en $0 al cierre de un mes anterior, no se arrastran sus movimientos previos al día 1 de ese mes nuevo (solo si ese saldo previo sigue siendo $0) */
+ const _corte=clCorteAplicable(c.id,hist);c.corteLimpio=_corte;
+ if(_corte){const rec=clLimpioRec(c.id)||{};c.lineas=(c.lineas||[]).filter(l=>!l.fecha||l.fecha>=_corte);c.abonos=(c.abonos||[]).filter(a=>!a.fecha||a.fecha>=_corte);
+  c.subtotal=Math.round(c.lineas.reduce((s,l)=>s+(+l.subtotal||0),0)*100)/100;c.totalAbonos=Math.round(c.abonos.reduce((s,a)=>s+(+a.monto||0),0)*100)/100;
+  if(!A.t||(+A.t)<=(+rec.ajT||0))A=Object.assign({},A,{monto:0});
+  if(hist)hist=Object.assign({},hist,{lineas:(hist.lineas||[]).filter(l=>!l.fecha||l.fecha>=_corte),abonos:(hist.abonos||[]).filter(a=>!a.fecha||a.fecha>=_corte)})}
  const promo=promoDeId(c.id);let H=((hist&&hist.lineas)||c.lineas||[]).slice();
  const a0=A.ignorar?(c.desde||clArr()||hs||''):(clArr()||hs||c.desde||'');
- let pagosAll=clPagosAll(c.id,null);
+ let pagosAll=clPagosAll(c.id,null);if(_corte)pagosAll=pagosAll.filter(p=>!clPagoAntesCorte(p,_corte));
  if(promo){if(c.fase==='pre'){H=H.filter(l=>!clEnPromo(promo,l.fecha,l.hora));pagosAll=pagosAll.filter(x=>!promoEsAnticipo(promo,x))}else if(c.fase==='promo'){H=H.filter(l=>clEnPromo(promo,l.fecha,l.hora));pagosAll=pagosAll.filter(x=>promoEsAnticipo(promo,x))}}
  if(A.ignorar&&a0){H=H.filter(l=>l.fecha>=a0);pagosAll=pagosAll.filter(p=>!clPagoEsAnterior(p,a0,promo)||(promo&&c.fase==='promo'&&promoEsAnticipo(promo,p)))}
  const aj=clAjusteEsTypo(A.monto)?0:(+A.monto||0);
@@ -525,7 +548,7 @@ function clArrastre(c,hist,hs){const A=ls('cl_ajuste',{})[c.id]||{};c.prepago=cl
  let credIni=oldF.cred||0;
  if(!A.ignorar&&aj>0)deuda=Math.round((deuda+aj)*100)/100;
  if(!A.ignorar&&aj<0){const fav=-aj;const use=Math.min(deuda,fav);deuda=Math.round((deuda-use)*100)/100;credIni=Math.round((credIni+fav-use)*100)/100}
- let Hcur=H.filter(l=>l.fecha>=c.desde),pagos=pagosAll.filter(p=>{if(clPagoEsAnterior(p,c.desde,promo))return false;const f=clFechaISO(promo&&c.fase==='promo'?promoPagoFecha(promo,p):p.fecha);return !c.hasta||!f||f<=c.hasta});
+ c.dbgDeuda=deuda;c.dbgCredIni=credIni;let Hcur=H.filter(l=>l.fecha>=c.desde),pagos=pagosAll.filter(p=>{if(clPagoEsAnterior(p,c.desde,promo))return false;const f=clFechaISO(promo&&c.fase==='promo'?promoPagoFecha(promo,p):p.fecha);return !c.hasta||!f||f<=c.hasta});
  if(deuda>0.009)Hcur=[{fecha:'0000-01-01',hora:'',cliente:c.cliente,tramite:'Saldo anterior',cantidad:1,unit:deuda,subtotal:deuda,otros:false}].concat(Hcur);
  if(credIni>0.009)pagos=[{id:'ajuste:'+c.id,monto:credIni,fecha:'0000-01-01',nota:'Saldo inicial a favor',src:'ajuste'}].concat(pagos);
  const ord=Hcur.map((l,i)=>({l,i}));ord.sort((a,b)=>a.l.fecha<b.l.fecha?-1:a.l.fecha>b.l.fecha?1:((a.l.hora||'')<(b.l.hora||'')?-1:(a.l.hora||'')>(b.l.hora||'')?1:a.i-b.i));
@@ -542,7 +565,7 @@ function clArrastre(c,hist,hs){const A=ls('cl_ajuste',{})[c.id]||{};c.prepago=cl
   const poolB=pagos.filter(p=>pf(p)<c.desde).reduce((s,p)=>s+(+p.monto||0),0);const cargosB=F.filter(l=>l.fecha<c.desde).reduce((s,l)=>s+(+l.subtotal||0),0);const credB=Math.max(0,Math.round((poolB-cargosB)*100)/100);
   if(!A.ignorar&&credB>0.009)c.saldoAnt=Math.round(((+c.saldoAnt||0)-credB)*100)/100;
   const base=Math.max(0,c.saldoAnt)+pendPer;c.total=(base<=0.009&&credH>0.009)?Math.round((-credH)*100)/100:Math.round(base*100)/100}
- c.arr={cargos:Math.round(cargos*100)/100,ab:Math.round(ab*100)/100,pg:Math.round(pagAnt*100)/100,aj:aj,ign:!!A.ignorar};textosCorte(c);return c}
+ c.arr={cargos:Math.round(cargos*100)/100,ab:Math.round(ab*100)/100,pg:Math.round(pagAnt*100)/100,aj:aj,ign:!!A.ignorar};if(!CL_LIMPIA_OFF)textosCorte(c);return c}
 function clSetAjuste(id,o){const A=ls('cl_ajuste',{});if(o&&clAjusteEsTypo(o.monto))o={ignorar:!!o.ignorar,monto:0};A[id]=Object.assign({ignorar:false,monto:0},o||{},{t:Date.now()});ss('cl_ajuste',A);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}
 function txtSaldoAnt(c){if(!c||!c.saldoAnt||Math.abs(c.saldoAnt)<=0.009)return null;if(c.saldoAnt<0&&!clAutorizaSaf(c))return null;return '• Saldo anterior '+(c.saldoAnt>0?'pendiente':'a favor')+': '+$m(Math.abs(c.saldoAnt))}
 function textoConfirmacion(c,pagos){const n=c.cliente||c.gestor,u=pagos[pagos.length-1],pag=pagos.reduce((a,p)=>a+(+p.monto||0),0),ab=(c.totalAbonos||0)+pag,sd=Math.round((c.total)*100)/100;
@@ -613,7 +636,7 @@ document.getElementById('arrastre').value=ls('cl_arrastre',ARR_DEF);document.get
 ['desde','hasta'].forEach(i=>document.getElementById(i).addEventListener('change',()=>{const[d,h]=clGen();if(CROWS&&d&&h&&d<=h){ss('desde',d);ss('hasta',h);CORTES=clBuild();ss('ultimos',CORTES);render()}}));
 async function fetchCSV(){let err;for(const u of URLS){try{const r=await fetch(u+'&_='+Date.now());if(r.ok){const t=await r.text();if(/FECHA/i.test(t.slice(0,300)))return t}}catch(e){err=e}}throw err||new Error('Sin respuesta')}
 document.getElementById('cargar').onclick=async()=>{const d=desde.value,h=hasta.value;if(!d||!h)return msg('Elige fechas');ss('desde',d);ss('hasta',h);msg('Cargando…');
- try{let rows=parseRows(await fetchCSV()),nvE='';try{const V=await nvLoad(true);rows=nvMerge(rows,nvCliRows(V.N))}catch(e){nvE=' ⚠ Hoja bot: '+e.message}CROWS=clPrepFix(rows);CORTES=clBuild();ss('ultimos',CORTES);render();msg(CORTES.length+' cortes generados ('+new Date().toLocaleTimeString('es-MX')+') · '+nvFuente(d,h)+nvE)}catch(e){msg('Error al cargar: '+e.message)}};
+ try{let rows=parseRows(await fetchCSV()),nvE='';try{const V=await nvLoad(true);rows=nvMerge(rows,nvCliRows(V.N))}catch(e){nvE=' ⚠ Hoja bot: '+e.message}CROWS=clPrepFix(rows);try{clLimpiezaMensual()}catch(e){console.warn('limpieza mensual',e)}CORTES=clBuild();ss('ultimos',CORTES);render();msg(CORTES.length+' cortes generados ('+new Date().toLocaleTimeString('es-MX')+') · '+nvFuente(d,h)+nvE)}catch(e){msg('Error al cargar: '+e.message)}};
 const envKey=c=>'enviado:'+c.id+':'+c.desde+':'+c.hasta;
 const pagoKey=c=>'pago:'+c.id+':'+c.desde+':'+c.hasta;
 function telPedir(c,el){let t=telGet(c.id);if(t)return t;const v=(prompt('Teléfono WhatsApp de '+(c.cliente||c.gestor)+' (con 52, ej. 52XXXXXXXXXX):','52')||'').replace(/\D/g,'');if(v.length<10){const x=el.querySelector('.cfg');x.hidden=false;x.scrollIntoView({behavior:'smooth',block:'center'});alert('Falta el teléfono de '+(c.cliente||c.gestor)+'. Captúralo en ⚙️ y vuelve a intentar.');return null}telSet(c.id,v);return v}
@@ -716,6 +739,30 @@ document.getElementById('todos').onclick=()=>{if(!CORTES.length)return msg('Prim
  F.querySelector('#fgo').onclick=()=>{const p=ls('telefonos',{});F.querySelectorAll('input[data-id]').forEach(i=>{const v=i.value.replace(/\D/g,'');if(v){p[i.dataset.id]=v;p[telN(i.dataset.id)]=v}});ss('telefonos',p);render();iniciarCola()};
  F.scrollIntoView({behavior:'smooth'})};
 document.getElementById('expT').onclick=()=>{CORTES.forEach(c=>OPEN.add(clKey(c)));saveOpen();render()};document.getElementById('conT').onclick=()=>{OPEN.clear();saveOpen();render()};
+
+/* v64: limpieza mensual automática */
+function clHistDe(id){try{const rows=clAplicarPromoPrecios((CROWS||[]).map(clRowFix));const hist=rows.length?buildCortes(rows,'0000-01-01','9999-12-31'):[];return hist.find(x=>x.id===id)||hist.find(x=>clNormId(x.id)===clNormId(id))||null}catch(e){return null}}
+function clMesCDMX(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p.slice(0,7)}
+function clLimpiezaMensual(){if(!CROWS||!CROWS.length)return null;const mes=clMesCDMX();const ult=ls('cl_ultima_limpieza_mes','');
+ if(String(ult||'')===mes){clPintarLimpieza();return null}
+ const corte=mes+'-01';const rows=clAplicarPromoPrecios((CROWS||[]).map(clRowFix));const hist=buildCortes(rows,'0000-01-01','9999-12-31');const HM={};for(const x of hist)HM[x.id]=x;
+ const pagos=clPagosMigrar();const aj=ls('cl_ajuste',{})||{};const ids=new Map();const addId=id=>{if(!id)return;const n=clNormId(id);if(!ids.has(n))ids.set(n,id)};
+ for(const k of Object.keys(HM))addId(k);for(const k of Object.keys(pagos||{}))addId(k);for(const k of Object.keys(aj))addId(k);
+ const mk=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const m=/^(confirmado|enviado|recordado|pago):(.+):(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/.exec(k||'');if(m){mk.push({k,id:m[2],hasta:m[4]});addId(m[2])}}
+ const limpio=Object.assign({},ls('cl_corte_limpio',{})||{});const limpios=new Map();
+ for(const [n,id] of ids){const A=aj[id]||{};if(A.ignorar)continue;const h=HM[id]||hist.find(x=>clNormId(x.id)===n)||null;let b;try{b=clSaldoAntesDe(id,corte,h)}catch(e){continue}
+  if(!b.every(x=>Math.abs(x)<=0.01))continue;limpios.set(n,corte);
+  const prev=limpio[id];const pd=prev&&typeof prev=='object'?String(prev.desde||''):String(prev||'');
+  if(!(pd>corte))limpio[id]={desde:corte,t:Date.now(),ajT:+A.t||0}}
+ // borrar marcas y pagos viejos solo de clientes limpiados (y respetando cortes limpios anteriores más recientes)
+ for(const m of mk){const n=clNormId(m.id);if(!limpios.has(n))continue;const r=limpio[m.id]||[...Object.keys(limpio)].map(k=>clNormId(k)===n?limpio[k]:null).find(Boolean);const L=r&&typeof r=='object'?r.desde:r;if(L&&m.hasta<L)localStorage.removeItem(m.k)}
+ ss('cl_corte_limpio',limpio);ss('cl_limpieza_n',limpios.size);ss('cl_ultima_limpieza_mes',mes);
+ if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}
+ clPintarLimpieza();return [...limpios.keys()]}
+function clPintarLimpieza(){let el=document.getElementById('clLimpiezaNota');if(!el){const f=document.querySelector('footer');if(!f)return;el=document.createElement('div');el.id='clLimpiezaNota';el.style.cssText='text-align:center;font-size:11px;color:#64748b;padding:2px 8px 0';f.before(el)}
+ const mes=ls('cl_ultima_limpieza_mes','');const n=ls('cl_limpieza_n',null);el.textContent=mes?('🧹 Limpieza mensual activa (última: '+mes+(n!=null?' · '+n+' clientes en $0 limpiados':'')+')'):'🧹 Limpieza mensual activa (pendiente de cargar datos)'}
+window.clLimpiezaMensual=clLimpiezaMensual;
+
 try{clPagosMigrar()}catch(e){}
  try{const A=ls('cl_ajuste',{});let ch=false;for(const id in A){if(clAjusteEsTypo(A[id]&&A[id].monto)){A[id].monto=0;ch=true}}if(ch)ss('cl_ajuste',A)}catch(e){}
 // v58: resumen de Proveedores usa el mismo cálculo de cortes de clientes para un rango dado
@@ -724,7 +771,7 @@ window.clResumenRango=async function(d,h){if(!CROWS){let rows=parseRows(await fe
  const r2=x=>Math.round(x*100)/100;return {n:C.length,cargos:r2(C.reduce((a,c)=>a+(+c.subtotal||0),0)),pendiente:r2(C.reduce((a,c)=>a+(+c.total||0),0)),pendPos:r2(C.reduce((a,c)=>a+Math.max(0,+c.total||0),0)),custom:C.some(c=>c.custom)}};
 window.__cl={get C(){return CORTES},nom:nom,clKey:clKey,clAppInfo:clAppInfo,irFicha:irFicha,OPEN:OPEN,saveOpen:saveOpen,m:$m};/* v63: acceso para buscador */
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v63</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v64</footer>
 <details class="panel" id="appcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📱 Clientes con app</summary><div id="appbox" style="font-size:.85rem"></div></details>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
