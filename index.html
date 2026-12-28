@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v61</title>
+<title>Cortes semanales v62</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 /* v59: indicador de espacio del servidor */
 .disco{max-width:1100px;margin:8px auto 0;padding:0 12px;font-size:.85rem}.disco-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px}.disco-txt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.disco-txt b{font-size:.95rem}.disco-bar{height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:5px}.disco-bar i{display:block;height:100%;width:0;border-radius:6px;transition:width .4s}.disco-verde{background:#16a34a}.disco-amarillo{background:#eab308}.disco-rojo{background:#dc2626}.disco-alerta{margin-top:5px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:3px 8px;font-weight:700}.disco-ok{color:#64748b;font-size:.78rem}
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v61</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v62</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <div id="disco" class="disco" hidden aria-live="polite"><div class="disco-card"><div class="disco-txt" id="discoTxt"></div><div class="disco-bar" id="discoBar"><i id="discoFill"></i></div><div class="disco-alerta" id="discoAlerta" hidden>⚠️ Espacio bajo, revisar limpieza</div></div></div>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
@@ -509,7 +509,55 @@ function textoConfirmacion(c,pagos){const n=c.cliente||c.gestor,u=pagos[pagos.le
 function clVacio(c,r){const x={id:c.id,gestor:c.gestor,cliente:c.cliente,lineas:[],abonos:[],subtotal:0,totalAbonos:0,total:0,otros:[],revisar:false,desde:r[0],hasta:r[1]};textosCorte(x);return x}
 function clSetRango(id,d,h){if(!CROWS)return msg('Espera a que carguen los datos');const cr=ls('cl_rangos',{});const[gd,gh]=clGen();rangoWrite(cr,id,d,h,gd,gh);ss('cl_rangos',cr);CORTES=clBuild();ss('ultimos',CORTES);render()}
 function textoRecordatorio(c,pag){const n=c.cliente||c.gestor;const ab=(c.totalAbonos||0)+(pag||c.pagado||0),saldo=Math.max(0,+c.total||0);return ['Hola '+n+', ¡buen día! 😊','','Te comparto un recordatorio amable de tu corte del '+fd(c.desde)+' al '+fd(c.hasta)+':','','• Total del corte: '+$m(c.subtotal),...(txtSaldoAnt(c)?[txtSaldoAnt(c),'• Total a pagar: '+$m(Math.max(0,(c.subtotal||0)+(c.saldoAnt||0)))]:[]),'• Abonos registrados: '+$m(ab),'• *Saldo pendiente: '+$m(saldo)+'*','','Cuando tengas oportunidad, ¿nos apoyas con el pago? Si ya lo realizaste, por favor compárteme el comprobante y lo registro. ¡Muchas gracias por tu confianza! 🙏'].join('\n')}
-function clSinWhatsApp(c){const n=clNormId((c&&c.cliente)||''),id=clNormId((c&&c.id)||'');return n==='ADRIAN M'||id==='CANEK|ADRIAN M'||id==='ADRIAN M'}
+/* v62: clientes con app. Su cuenta se revisa en la app; en Cortes solo se muestra un recordatorio. */
+const CL_APP_DEF={'ROLDAN':{app:true,tipo:'credito'},'DOC AYALA':{app:true,tipo:'credito'},'ACTAS LULU':{app:true,tipo:'credito'},'COMPUTEC':{app:true,tipo:'credito'},'COLCHADO':{app:true,tipo:'prepago'},'ADRIAN M':{app:true,tipo:'prepago'}};
+function clAppNorm(x){let n=clNormId(x);if(n.indexOf('|')>=0)n=n.split('|').pop().trim();return n}
+function clAppName(c){if(!c)return '';const n=clAppNorm(c.cliente||'');if(n)return n;return clAppNorm(c.id||'')}
+function clAppCfg(){const R={};for(const k in CL_APP_DEF)R[k]=Object.assign({t:0},CL_APP_DEF[k]);let S={};try{S=ls('cl_app_config',{})||{}}catch(e){S={}}
+ if(S&&typeof S==='object'&&!Array.isArray(S))for(const k in S){const n=clAppNorm(k);if(!n)continue;const v=S[k];let rec=null;
+  if(v&&typeof v==='object')rec={app:v.app!==false,tipo:v.tipo==='prepago'?'prepago':'credito',t:+v.t||0};
+  else if(v===false||v==='no')rec={app:false,tipo:'credito',t:0};
+  else if(v==='prepago'||v==='credito')rec={app:true,tipo:v,t:0};
+  if(!rec)continue;if(!R[n]||(rec.t||0)>=(R[n].t||0))R[n]=rec}
+ return R}
+function clAppInfo(c){const n=clAppName(c);if(!n)return null;const r=clAppCfg()[n];return r&&r.app?r:null}
+function clAppSet(name,rec){const n=clAppNorm(name);if(!n)return;const M=clAppCfg();M[n]={app:!!rec.app,tipo:rec.tipo==='prepago'?'prepago':'credito',t:Date.now()};ss('cl_app_config',M)}
+function clAppTexto(c){return 'Hola, ya está listo tu corte del '+fd(c.desde)+' al '+fd(c.hasta)+' en la app para que puedas revisarlo. ¡Gracias!'}
+function clAppRender(el,c,APP){const cred=APP.tipo!=='prepago',nombre=c.cliente||c.gestor,k=clKey(c);
+ el.className='card appcli';
+ el.innerHTML='<h3><span style="flex:1">'+esc(nombre)+' <span class="tag">'+(c.cliente?'Cliente Canek':'Gestor')+'</span> <span class="tag app-tag" style="background:#e0e7ff;color:#3730a3">Cliente con app · '+(cred?'Crédito':'Prepago')+'</span></span>'+(cred?'<button class="gear" title="Teléfono">⚙️</button>':'')+'</h3>'
+  +'<div class="sum"><span>'+fd(c.desde)+' – '+fd(c.hasta)+'</span></div>'
+  +'<div class="appmsg" style="font-size:.9rem;margin-top:6px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px"><b>Cliente con app · '+(cred?'Crédito':'Prepago')+'.</b> Revisa su saldo y su cuenta directamente en la app, para no duplicar información. Aquí no se muestra su corte ni se mueve su saldo.'
+  +(cred?'':' Es <b>prepago</b>: su saldo se le va descontando en la app y ahí ve su saldo e historial en tiempo real, por eso no se le manda aviso de corte.')+'</div>'
+  +(cred?'<div class="cfg" hidden><label>Teléfono WhatsApp (con 52)<input class="tel" inputmode="numeric" placeholder="52XXXXXXXXXX" value="'+esc(telGet(c.id)||'')+'"></label><button class="sec savetel">Guardar</button></div>'
+   +'<div class="row" style="margin-top:8px"><button class="wa appsend">Avisar corte listo por WhatsApp</button></div>'
+   +(telGet(c.id)?'':'<div style="font-size:.78rem;opacity:.75">Sin teléfono guardado: al tocar el botón se te pedirá.</div>')
+   +(ls(envKey(c),null)?'<div class="sent">✔ Aviso marcado como enviado '+fd(ls(envKey(c),''))+'</div>':'')
+   +(ENV_PEND&&ENV_PEND.k===k?'<div class="row envpend"><span>WhatsApp abierto. El aviso aún no está marcado como enviado.</span><button class="sec envok">Sí, ya se envió</button><button class="sec envno">No se envió</button></div>':''):'')
+  +'<details class="appedit" style="margin-top:8px;font-size:.78rem"><summary style="cursor:pointer;opacity:.75">Cambiar cliente con app</summary><div class="row" style="margin-top:4px;align-items:center"><label>Tipo <select class="apptipo"><option value="credito"'+(cred?' selected':'')+'>Crédito</option><option value="prepago"'+(cred?'':' selected')+'>Prepago</option></select></label><button type="button" class="sec appquitar">Ya no es cliente con app</button></div></details>';
+ const g=el.querySelector('.gear');if(g)g.onclick=()=>{const x=el.querySelector('.cfg');x.hidden=!x.hidden};
+ const st=el.querySelector('.savetel');if(st)st.onclick=()=>{telSet(c.id,el.querySelector('.tel').value);render()};
+ const sb=el.querySelector('.appsend');if(sb)sb.onclick=()=>{const t=telPedir(c,el);if(!t)return;if(!abrirWA(t,clAppTexto(c)))return;ENV_PEND={k:k,tipo:'enviado',id:c.id,desde:c.desde,hasta:c.hasta};render()};
+ const eok=el.querySelector('.envok'),eno=el.querySelector('.envno');
+ if(eok)eok.onclick=()=>{if(ENV_PEND&&ENV_PEND.k===k)ss(envKey(c),iso(new Date()));ENV_PEND=null;render()};
+ if(eno)eno.onclick=()=>{ENV_PEND=null;render()};
+ el.querySelector('.apptipo').onchange=e=>{clAppSet(clAppName(c),{app:true,tipo:e.target.value});render();clAppDraw()};
+ el.querySelector('.appquitar').onclick=()=>{if(!confirm('¿'+nombre+' ya no es cliente con app? Volverá a mostrar su corte normal en Cortes.'))return;clAppSet(clAppName(c),{app:false,tipo:APP.tipo});render();clAppDraw()};
+}
+function clAppNormalCtl(el,c){const d=document.createElement('details');d.className='appedit';d.style.cssText='margin-top:6px;font-size:.75rem';
+ d.innerHTML='<summary style="cursor:pointer;opacity:.7">Cliente con app</summary><div class="row" style="margin-top:4px;align-items:center"><span>Marcar como cliente con app:</span><button type="button" class="sec appmk" data-t="credito">Crédito</button><button type="button" class="sec appmk" data-t="prepago">Prepago</button></div>';
+ d.addEventListener('click',e=>e.stopPropagation());
+ d.querySelectorAll('.appmk').forEach(b=>b.onclick=()=>{clAppSet(clAppName(c),{app:true,tipo:b.getAttribute('data-t')});render();clAppDraw()});
+ (el.querySelector('.cb')||el).appendChild(d)}
+function clAppDraw(){const B=document.getElementById('appbox');if(!B)return;const C=clAppCfg();const ks=Object.keys(C).filter(k=>C[k].app).sort();
+ B.innerHTML='<p style="margin:6px 0;opacity:.8">Estos clientes usan la app. En Clientes solo aparece un recordatorio para revisar su cuenta en la app. Los de crédito tienen el botón para avisar que su corte está listo; los de prepago no, porque ven su saldo en tiempo real.</p>'
+  +(ks.map(k=>'<div class="row" style="align-items:center;margin:4px 0"><b style="min-width:140px">'+esc(k)+'</b><select class="appltipo" data-n="'+esc(k)+'"><option value="credito"'+(C[k].tipo!=='prepago'?' selected':'')+'>Crédito</option><option value="prepago"'+(C[k].tipo==='prepago'?' selected':'')+'>Prepago</option></select><button type="button" class="sec applquit" data-n="'+esc(k)+'">Quitar</button></div>').join('')||'<div>Ninguno</div>')
+  +'<div class="row" style="align-items:end;margin-top:8px"><label style="flex:1">Agregar cliente con app (nombre como aparece en el corte)<input id="applnom" placeholder="Ej. NOMBRE CLIENTE"></label><select id="appltipo"><option value="credito">Crédito</option><option value="prepago">Prepago</option></select><button type="button" class="sec" id="appladd">Agregar</button></div>';
+ B.querySelectorAll('.appltipo').forEach(s=>s.onchange=()=>{clAppSet(s.getAttribute('data-n'),{app:true,tipo:s.value});render();clAppDraw()});
+ B.querySelectorAll('.applquit').forEach(b=>b.onclick=()=>{const n=b.getAttribute('data-n');if(!confirm('¿'+n+' ya no es cliente con app? Volverá a mostrar su corte normal en Cortes.'))return;clAppSet(n,{app:false,tipo:C[n].tipo});render();clAppDraw()});
+ const ad=B.querySelector('#appladd');if(ad)ad.onclick=()=>{const n=clAppNorm(B.querySelector('#applnom').value);if(!n)return alert('Escribe el nombre del cliente');clAppSet(n,{app:true,tipo:B.querySelector('#appltipo').value});render();clAppDraw()};
+}
+function clSinWhatsApp(c){return !!clAppInfo(c)} /* v62: clientes con app (antes solo Adrian M) */
 function clSinSeguimiento(c){const n=clNormId((c&&c.cliente)||''),id=clNormId((c&&c.id)||'');return clSinWhatsApp(c)||n==='MIRIAM'||id==='CANEK|MIRIAM'||id==='MIRIAM'}
 function clRebuildTextos(){if(!CROWS)return;CORTES=clBuild();try{ss('ultimos',CORTES)}catch(e){}}
 const msg=t=>document.getElementById('msg').textContent=t;
@@ -528,7 +576,7 @@ const pagoKey=c=>'pago:'+c.id+':'+c.desde+':'+c.hasta;
 function telPedir(c,el){let t=telGet(c.id);if(t)return t;const v=(prompt('Teléfono WhatsApp de '+(c.cliente||c.gestor)+' (con 52, ej. 52XXXXXXXXXX):','52')||'').replace(/\D/g,'');if(v.length<10){const x=el.querySelector('.cfg');x.hidden=false;x.scrollIntoView({behavior:'smooth',block:'center'});alert('Falta el teléfono de '+(c.cliente||c.gestor)+'. Captúralo en ⚙️ y vuelve a intentar.');return null}telSet(c.id,v);return v}
 const OPEN=new Set(ls('cl_open',[]));const saveOpen=()=>ss('cl_open',[...OPEN]);const clKey=c=>c.ckey||[c.id,c.fase||'',c.desde,c.hasta].join(':');
 function render(){const box=document.getElementById('cortes');box.innerHTML='';const phones=ls('telefonos',{});
- for(const c of CORTES){const el=document.createElement('div');el.className='card'+(c.revisar?' revisar':'');el.dataset.k=clKey(c);const _pr=promoDeId(c.id);const _des=clArr()||c.desde;const pagos=clPagosApp(c.id,_des).filter(p=>{if(!_pr||!c.fase)return true;const ant=promoEsAnticipo(_pr,p);return c.fase==='pre'?!ant:c.fase==='promo'?ant:true});const pag=c.pagado||0;
+ for(const c of CORTES){const el=document.createElement('div');el.className='card'+(c.revisar?' revisar':'');el.dataset.k=clKey(c);const APP=clAppInfo(c);if(APP){clAppRender(el,c,APP);box.appendChild(el);continue}const _pr=promoDeId(c.id);const _des=clArr()||c.desde;const pagos=clPagosApp(c.id,_des).filter(p=>{if(!_pr||!c.fase)return true;const ant=promoEsAnticipo(_pr,p);return c.fase==='pre'?!ant:c.fase==='promo'?ant:true});const pag=c.pagado||0;
   el.innerHTML=`<h3><span class="tg" style="cursor:pointer;flex:1"><span class="ar">${OPEN.has(clKey(c))?'▾':'▸'}</span> ${c.cliente||c.gestor} <span class="tag">${c.cliente?'Cliente Canek':'Gestor'}</span>${c.fase==='pre'?' <span class="tag" style="background:#fef3c7">Antes de la promo</span>':c.fase==='promo'?' <span class="tag" style="background:#dbeafe">Promo</span>':''}</span><button class="gear" title="Teléfono">⚙️</button></h3>
   <div class="sum tg2"><span>${fd(c.desde)} – ${fd(c.hasta)}</span>${c.total>0.009?'<span class="tag" style="background:#fee2e2">⏳ Pendiente</span>':c.total<-0.009?'<span class="tag" style="background:#dbeafe">Saldo a favor</span>':'<span class="tag" style="background:#dcfce7">✔ Pagado</span>'}${c.revisar?'<span class="tag" style="background:#fed7aa">⚠ Revisar</span>':''}${clSinWhatsApp(c)?'<span class="tag" style="background:#e2e8f0">Sin WhatsApp</span>':''}${clSinSeguimiento(c)&&!clSinWhatsApp(c)?'<span class="tag" style="background:#e2e8f0">Sin seguimiento</span>':''}<b class="tt">${$m(c.total)}</b></div>
   <div class="cfg" hidden><label>Teléfono WhatsApp (con 52)<input class="tel" inputmode="numeric" placeholder="52XXXXXXXXXX" value="${telGet(c.id)||''}"></label><button class="sec savetel">Guardar</button></div><div class="cb" ${OPEN.has(clKey(c))?'':'hidden'}>
@@ -552,7 +600,7 @@ function render(){const box=document.getElementById('cortes');box.innerHTML='';c
   el.querySelectorAll('.decotro').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clSetAbonoDec(b.getAttribute('data-bid'),'otro')});
   el.querySelectorAll('.decrep').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clSetAbonoDec(b.getAttribute('data-bid'),'rep')});smBind(el);el.querySelectorAll('.deccor').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clClearAbonoDec(b.getAttribute('data-bid'))});
   el.querySelectorAll('.pdel').forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.getAttribute('data-id');if(!id)return;if(confirm(a.previousElementSibling&&a.previousElementSibling.classList.contains('tag')?'Este pago también lo registró el bot ('+a.previousElementSibling.textContent.replace('= bot ','')+'). Si lo quitas aquí, el saldo NO cambia porque se sigue contando el del bot. ¿Quitarlo de todos modos?':'¿Quitar este pago?')){clPagoDel(c.id,id);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}});const clr=el.querySelector('.clr');if(clr)clr.onclick=e=>{e.preventDefault();if(confirm('¿Borrar los pagos registrados de este periodo? Los abonos del bot no se borran.')){clPagoDelRango(c.id,c.desde,c.hasta);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}};
-  el.querySelector('.cb').addEventListener('click',e=>e.stopPropagation());box.appendChild(el)}
+  el.querySelector('.cb').addEventListener('click',e=>e.stopPropagation());clAppNormalCtl(el,c);box.appendChild(el)}
  const t=document.getElementById('dif');t.innerHTML='<tr><th>Corte</th><th>Total</th><th>Pagado</th><th>Diferencia</th></tr>';
  for(const c of CORTES){const pag=c.pagado||0,d=c.total;t.innerHTML+=`<tr><td>${c.cliente||c.gestor}</td><td>${$m(c.subtotal+(c.saldoAnt||0))}</td><td>${$m(pag)}</td><td class="${Math.abs(d)>0.009?'bad':'ok'}">${$m(d)}</td></tr>`}
  renderResumen();renderRevisar()}
@@ -598,7 +646,7 @@ function abrirWA(t,x){const txt=String(x==null?'':x),m=ls('waApp2','n');
  if(/Android/i.test(navigator.userAgent)&&m==='n'){location.href='intent://send/?phone='+phone+'&text='+waTexto(txt)+'#Intent;scheme=whatsapp;package=com.whatsapp;end';return true}
  if(/Android/i.test(navigator.userAgent)&&m==='b'){location.href='intent://send?phone='+phone+'&text='+waTexto(txt)+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end';return true}
  window.open(url,'_blank');return true}
-function abrirCorte(c){if(clSinWhatsApp(c)){msg('Adrian M no recibe corte por WhatsApp');return}clRebuildTextos();const cc=CORTES.find(x=>clKey(x)===clKey(c))||c;const t=telGet(cc.id);if(!abrirWA(t,cc.textoWa||cc.texto))return;ENV_PEND={k:clKey(cc),tipo:'enviado',id:cc.id,desde:cc.desde,hasta:cc.hasta};render()}
+function abrirCorte(c){if(clSinWhatsApp(c)){msg((c.cliente||c.gestor)+' es cliente con app: no se le envía el corte por WhatsApp');return}clRebuildTextos();const cc=CORTES.find(x=>clKey(x)===clKey(c))||c;const t=telGet(cc.id);if(!abrirWA(t,cc.textoWa||cc.texto))return;ENV_PEND={k:clKey(cc),tipo:'enviado',id:cc.id,desde:cc.desde,hasta:cc.hasta};render()}
 function mostrarCola(){const b=document.getElementById('cola');if(!COLA){b.hidden=true;return}
  if(COLA.i>=COLA.lista.length){b.hidden=false;b.innerHTML=`<b>✔ Cola terminada (${COLA.lista.length} cortes).</b><button class="sec" id="qfin">Cerrar</button>`;b.querySelector('#qfin').onclick=()=>{COLA=null;mostrarCola()};return}
  const c=COLA.lista[COLA.i];b.hidden=false;b.style.background=c.revisar?'#fed7aa':'';b.style.borderColor=c.revisar?'#ea580c':'';b.innerHTML=`<span>${c.revisar?'<span class="qrev">⚠ Revisar otros trámites</span> ':''}Siguiente: <b>${nom(c)}</b> (${COLA.i+1} de ${COLA.lista.length}) · ${$m(c.total)}</span><button class="wa" id="qab">Abrir siguiente</button><button class="sec" id="qsa">Saltar</button><button class="sec" id="qte">Terminar</button>`;
@@ -625,7 +673,8 @@ window.clResumenRango=async function(d,h){if(!CROWS){let rows=parseRows(await fe
  const od=desde.value,oh=hasta.value;let C;try{desde.value=d;hasta.value=h;C=clBuild()}finally{desde.value=od;hasta.value=oh}
  const r2=x=>Math.round(x*100)/100;return {n:C.length,cargos:r2(C.reduce((a,c)=>a+(+c.subtotal||0),0)),pendiente:r2(C.reduce((a,c)=>a+(+c.total||0),0)),pendPos:r2(C.reduce((a,c)=>a+Math.max(0,+c.total||0),0)),custom:C.some(c=>c.custom)}};
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v61</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v62</footer>
+<details class="panel" id="appcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📱 Clientes con app</summary><div id="appbox" style="font-size:.85rem"></div></details>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 function draw(){const B=document.getElementById('telbox');const T=g('telefonos'),P=g('pv_telefonos');const C={};for(const k in T){const n=N(k);if(!C[n]&&/\d{10}/.test(String(T[k]).replace(/\D/g,"")))C[n]=T[k]}
@@ -976,4 +1025,5 @@ if(ls('tab','c')=='x')tabX();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script>try{clAppDraw();const _ad=document.getElementById('appcfg');if(_ad)_ad.addEventListener('toggle',e=>{if(e.target.open)clAppDraw()})}catch(e){console.warn('clientes con app',e)}</script>
 </body></html>
