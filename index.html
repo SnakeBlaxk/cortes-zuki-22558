@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v62</title>
+<title>Cortes semanales v63</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -23,8 +23,50 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 .gear{background:none;color:#475569;padding:2px 6px;font-size:1.1rem}
 /* v59: indicador de espacio del servidor */
 .disco{max-width:1100px;margin:8px auto 0;padding:0 12px;font-size:.85rem}.disco-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px}.disco-txt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.disco-txt b{font-size:.95rem}.disco-bar{height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:5px}.disco-bar i{display:block;height:100%;width:0;border-radius:6px;transition:width .4s}.disco-verde{background:#16a34a}.disco-amarillo{background:#eab308}.disco-rojo{background:#dc2626}.disco-alerta{margin-top:5px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;padding:3px 8px;font-weight:700}.disco-ok{color:#64748b;font-size:.78rem}
+
+/* v63: vista móvil compacta de resúmenes de Clientes + buscador de cliente */
+.rs-cards,.df-cards{display:none}
+.rs-go{cursor:pointer}
+tr.rs-go:hover td{background:#f0fdfa}
+#cortes .card{scroll-margin-top:76px}
+.appgrp{grid-column:1/-1;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;max-width:100%}.appgrp>summary{cursor:pointer;font-weight:700;color:#3730a3;padding:4px 0}.appgrp>summary small{font-weight:400;opacity:.8}.appgrp-in{margin-top:8px}
+@media (max-width:768px){.grid{grid-template-columns:minmax(0,1fr)}}
+#cortes .card.v63hl{box-shadow:0 0 0 4px #2563eb,0 0 18px 4px #93c5fd!important;transition:box-shadow .3s}
+.clbusca{position:sticky;top:0;z-index:9;background:#f3f5f8;padding:6px 0;margin-bottom:6px}
+.clbusca-in{position:relative;display:flex;align-items:center}
+.clbusca-in input{width:100%;padding:11px 44px 11px 38px;font-size:1rem;border:2px solid #0f766e;border-radius:12px;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.5'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>") no-repeat 12px center;box-shadow:0 1px 3px #0002}
+.clbusca-in input::-webkit-search-cancel-button{display:none}
+.clbusca-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#e2e8f0;color:#1d2430;border-radius:50%;width:32px;height:32px;padding:0;font-size:1.2rem;line-height:1}
+.clbusca-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 6px 18px #0003;max-height:55vh;overflow-y:auto;overflow-x:hidden;z-index:20}
+.clbusca-it{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;color:#1d2430;border-radius:0;border-bottom:1px solid #e2e8f0;padding:10px 12px;font-size:.95rem}
+.clbusca-it:hover,.clbusca-it.sel{background:#f0fdfa}
+.clbusca-it b{overflow-wrap:anywhere;min-width:0}
+.clbusca-bd{flex:none;font-size:.78rem;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f5f9;white-space:nowrap}
+.clbusca-bd.bad{background:#fee2e2;color:#b91c1c}.clbusca-bd.ok{background:#dcfce7;color:#15803d}.clbusca-bd.app{background:#e0e7ff;color:#3730a3}
+.clbusca-none{padding:10px 12px;color:#64748b;font-size:.9rem}
+@media (max-width:768px){
+ #resumen .rs-desk,#secC .df-desk{display:none}
+ #resumen .rs-cards,#secC .df-cards{display:flex;flex-direction:column;gap:6px}
+ .rs-cards,.df-cards{max-width:100%;overflow-x:hidden}
+ .mc{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:7px 9px;max-width:100%;min-width:0}
+ .mc-top{display:flex;align-items:center;gap:6px;min-width:0}
+ .mc-name{flex:1;min-width:0;font-weight:700;font-size:.95rem;overflow-wrap:anywhere;line-height:1.2}
+ .mc-pend{flex:none;font-weight:800;font-size:.95rem;border-radius:8px;padding:2px 7px;white-space:nowrap}
+ .mc-pend.bad{background:#fee2e2;color:#b91c1c}.mc-pend.ok{background:#dcfce7;color:#15803d}
+ .mc-cue{flex:none;color:#0f766e;font-size:1.3rem;line-height:1;font-weight:700}
+ .mc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px}
+ .mc-grid>div{display:flex;justify-content:space-between;gap:4px;font-size:.8rem;min-width:0;border-bottom:1px dotted #e2e8f0;padding:1px 0}
+ .mc-grid small{color:#64748b;white-space:nowrap}
+ .mc-grid b{font-weight:600;white-space:nowrap}
+ .mc.gestor{background:#f0fdfa;border-color:#99f6e4}
+ .mc.gestor .mc-name{color:#115e59;font-size:1rem}
+ .mc.cli{margin-left:10px}
+ .mc.total{background:#f8fafc;border:2px solid #cbd5e1}
+ .mc.rs-go:active{background:#ccfbf1}
+ .mc-hint{font-size:.75rem;color:#64748b;margin:0 0 2px}
+}
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v62</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v63</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <div id="disco" class="disco" hidden aria-live="polite"><div class="disco-card"><div class="disco-txt" id="discoTxt"></div><div class="disco-bar" id="discoBar"><i id="discoFill"></i></div><div class="disco-alerta" id="discoAlerta" hidden>⚠️ Espacio bajo, revisar limpieza</div></div></div>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
@@ -33,10 +75,11 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px;bor
 <label>Desde<input type="date" id="desde"></label><label>Hasta<input type="date" id="hasta"></label><label title="Solo se arrastran saldos de cortes desde esta fecha">Arrastrar saldo desde<input type="date" id="arrastre"></label>
 <button id="cargar">Cargar datos</button><button class="sec" id="todo">Enviar todo a Cortes</button><button class="wa" id="todos">Enviar a todos</button>
 </div><div id="msg"></div></div>
-<div id="cola" hidden></div><div id="faltan" class="panel" hidden></div><div id="revisar" class="panel" hidden></div><div id="resumen" class="panel" hidden></div>
+<div id="cola" hidden></div><div id="faltan" class="panel" hidden></div><div id="revisar" class="panel" hidden></div><div id="clbusca" class="clbusca"><div class="clbusca-in"><input type="search" id="clbuscaIn" placeholder="Buscar cliente…" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Buscar cliente" enterkeyhint="go"><button type="button" id="clbuscaX" class="clbusca-x" aria-label="Borrar búsqueda" hidden>×</button></div><div id="clbuscaList" class="clbusca-list" role="listbox" hidden></div></div>
+<div id="resumen" class="panel" hidden></div>
 <div class="row" style="margin:6px 0"><button class="sec" id="expT">Expandir todos</button><button class="sec" id="conT">Contraer todos</button></div><div id="cortes" class="grid"></div>
 <div class="panel"><h2 style="margin-top:0;font-size:1.1rem">Diferencias</h2>
-<div style="overflow-x:auto"><table id="dif"></table></div>
+<div class="df-desk" style="overflow-x:auto"><table id="dif"></table></div><div id="difCards" class="df-cards"></div>
 <p><button class="sec" id="csv">Exportar pagos (CSV)</button></p></div>
 </div>
 <div id="secP" hidden>
@@ -575,8 +618,8 @@ const envKey=c=>'enviado:'+c.id+':'+c.desde+':'+c.hasta;
 const pagoKey=c=>'pago:'+c.id+':'+c.desde+':'+c.hasta;
 function telPedir(c,el){let t=telGet(c.id);if(t)return t;const v=(prompt('Teléfono WhatsApp de '+(c.cliente||c.gestor)+' (con 52, ej. 52XXXXXXXXXX):','52')||'').replace(/\D/g,'');if(v.length<10){const x=el.querySelector('.cfg');x.hidden=false;x.scrollIntoView({behavior:'smooth',block:'center'});alert('Falta el teléfono de '+(c.cliente||c.gestor)+'. Captúralo en ⚙️ y vuelve a intentar.');return null}telSet(c.id,v);return v}
 const OPEN=new Set(ls('cl_open',[]));const saveOpen=()=>ss('cl_open',[...OPEN]);const clKey=c=>c.ckey||[c.id,c.fase||'',c.desde,c.hasta].join(':');
-function render(){const box=document.getElementById('cortes');box.innerHTML='';const phones=ls('telefonos',{});
- for(const c of CORTES){const el=document.createElement('div');el.className='card'+(c.revisar?' revisar':'');el.dataset.k=clKey(c);const APP=clAppInfo(c);if(APP){clAppRender(el,c,APP);box.appendChild(el);continue}const _pr=promoDeId(c.id);const _des=clArr()||c.desde;const pagos=clPagosApp(c.id,_des).filter(p=>{if(!_pr||!c.fase)return true;const ant=promoEsAnticipo(_pr,p);return c.fase==='pre'?!ant:c.fase==='promo'?ant:true});const pag=c.pagado||0;
+function render(){const box=document.getElementById('cortes');box.innerHTML='';const phones=ls('telefonos',{});const _appEls=[];
+ for(const c of CORTES){const el=document.createElement('div');el.className='card'+(c.revisar?' revisar':'');el.dataset.k=clKey(c);const APP=clAppInfo(c);if(APP){clAppRender(el,c,APP);_appEls.push([el,APP]);continue}const _pr=promoDeId(c.id);const _des=clArr()||c.desde;const pagos=clPagosApp(c.id,_des).filter(p=>{if(!_pr||!c.fase)return true;const ant=promoEsAnticipo(_pr,p);return c.fase==='pre'?!ant:c.fase==='promo'?ant:true});const pag=c.pagado||0;
   el.innerHTML=`<h3><span class="tg" style="cursor:pointer;flex:1"><span class="ar">${OPEN.has(clKey(c))?'▾':'▸'}</span> ${c.cliente||c.gestor} <span class="tag">${c.cliente?'Cliente Canek':'Gestor'}</span>${c.fase==='pre'?' <span class="tag" style="background:#fef3c7">Antes de la promo</span>':c.fase==='promo'?' <span class="tag" style="background:#dbeafe">Promo</span>':''}</span><button class="gear" title="Teléfono">⚙️</button></h3>
   <div class="sum tg2"><span>${fd(c.desde)} – ${fd(c.hasta)}</span>${c.total>0.009?'<span class="tag" style="background:#fee2e2">⏳ Pendiente</span>':c.total<-0.009?'<span class="tag" style="background:#dbeafe">Saldo a favor</span>':'<span class="tag" style="background:#dcfce7">✔ Pagado</span>'}${c.revisar?'<span class="tag" style="background:#fed7aa">⚠ Revisar</span>':''}${clSinWhatsApp(c)?'<span class="tag" style="background:#e2e8f0">Sin WhatsApp</span>':''}${clSinSeguimiento(c)&&!clSinWhatsApp(c)?'<span class="tag" style="background:#e2e8f0">Sin seguimiento</span>':''}<b class="tt">${$m(c.total)}</b></div>
   <div class="cfg" hidden><label>Teléfono WhatsApp (con 52)<input class="tel" inputmode="numeric" placeholder="52XXXXXXXXXX" value="${telGet(c.id)||''}"></label><button class="sec savetel">Guardar</button></div><div class="cb" ${OPEN.has(clKey(c))?'':'hidden'}>
@@ -601,8 +644,10 @@ function render(){const box=document.getElementById('cortes');box.innerHTML='';c
   el.querySelectorAll('.decrep').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clSetAbonoDec(b.getAttribute('data-bid'),'rep')});smBind(el);el.querySelectorAll('.deccor').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();clClearAbonoDec(b.getAttribute('data-bid'))});
   el.querySelectorAll('.pdel').forEach(a=>a.onclick=e=>{e.preventDefault();const id=a.getAttribute('data-id');if(!id)return;if(confirm(a.previousElementSibling&&a.previousElementSibling.classList.contains('tag')?'Este pago también lo registró el bot ('+a.previousElementSibling.textContent.replace('= bot ','')+'). Si lo quitas aquí, el saldo NO cambia porque se sigue contando el del bot. ¿Quitarlo de todos modos?':'¿Quitar este pago?')){clPagoDel(c.id,id);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}});const clr=el.querySelector('.clr');if(clr)clr.onclick=e=>{e.preventDefault();if(confirm('¿Borrar los pagos registrados de este periodo? Los abonos del bot no se borran.')){clPagoDelRango(c.id,c.desde,c.hasta);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}};
   el.querySelector('.cb').addEventListener('click',e=>e.stopPropagation());clAppNormalCtl(el,c);box.appendChild(el)}
+ if(_appEls.length){const D=document.createElement('details');D.id='appgrp';D.className='appgrp';D.open=!!window.__appGrpOpen;const nc=_appEls.filter(x=>x[1].tipo!=='prepago').length,np=_appEls.length-nc;D.innerHTML='<summary>📱 Clientes con app ('+_appEls.length+') <small>· '+nc+' Crédito · '+np+' Prepago</small></summary>';const G2=document.createElement('div');G2.className='grid appgrp-in';_appEls.forEach(x=>G2.appendChild(x[0]));D.appendChild(G2);D.addEventListener('toggle',()=>{window.__appGrpOpen=D.open});box.appendChild(D)}
  const t=document.getElementById('dif');t.innerHTML='<tr><th>Corte</th><th>Total</th><th>Pagado</th><th>Diferencia</th></tr>';
- for(const c of CORTES){const pag=c.pagado||0,d=c.total;t.innerHTML+=`<tr><td>${c.cliente||c.gestor}</td><td>${$m(c.subtotal+(c.saldoAnt||0))}</td><td>${$m(pag)}</td><td class="${Math.abs(d)>0.009?'bad':'ok'}">${$m(d)}</td></tr>`}
+ let dfc='';for(const c of CORTES){const pag=c.pagado||0,d=c.total;const dk=esc(clKey(c)),dn=esc(c.cliente||c.gestor),dcl=Math.abs(d)>0.009?'bad':'ok';t.innerHTML+=`<tr class="rs-go" data-k="${dk}" title="Ir al corte"><td>${c.cliente||c.gestor}</td><td>${$m(c.subtotal+(c.saldoAnt||0))}</td><td>${$m(pag)}</td><td class="${dcl}">${$m(d)}</td></tr>`;dfc+=`<div class="mc cli rs-go" data-k="${dk}" role="button" tabindex="0"><div class="mc-top"><span class="mc-name">${dn}</span><span class="mc-pend ${dcl}">${$m(d)}</span><span class="mc-cue">›</span></div><div class="mc-grid"><div><small>Total</small><b>${$m(c.subtotal+(c.saldoAnt||0))}</b></div><div><small>Pagado</small><b>${$m(pag)}</b></div></div></div>`}
+ {const DC=document.getElementById('difCards');if(DC)DC.innerHTML=dfc||'<div class="mc-hint">Sin cortes</div>'}
  renderResumen();renderRevisar()}
 const esc=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 function dupDet(a){const f=(id,x,h)=>{if(!x&&!id)return '';const c=x||{};return `<div style="font-size:.78rem;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;margin:2px 0"><b>#${esc(id||'?')}</b> · ${esc(c.tramite||'')}${c.curp?' · '+esc(c.curp):''}${c.ts?' · pago '+esc(c.ts):(h?' · '+esc(h):'')}<br><span style="color:#64748b">${esc(c.nota||'')}</span></div>`};return a&&a.dup?`<div style="margin:2px 0 4px">${a.dupOf?f(a.dupOf.botId,a.dupOf.ctx,a.dupOf.hora):''}${f(a.botId,a.ctx,a.hora)}</div>`:''}
@@ -625,16 +670,21 @@ document.getElementById('todo').onclick=()=>{if(!CORTES.length)return msg('Prime
 document.getElementById('csv').onclick=()=>{const L=['corte,fecha_pago,monto,nota,id'];const PM=clPagosMigrar();for(const id in PM){for(const p of PM[id]||[]){if(p.d||!(+p.monto>0))continue;L.push([id,p.fecha,p.monto,p.nota||'',p.id].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='pagos.csv';a.click()};
 function renderResumen(){const R=document.getElementById('resumen');if(!CORTES.length){R.hidden=true;return}R.hidden=false;
- const tot={c:0,s:0,a:0,p:0,pp:0,t:0},G={};
- for(const c of CORTES){const pag=c.pagado||0;const g=c.gestor||'SIN GESTOR';
+ const tot={c:0,s:0,a:0,p:0,pp:0,t:0},G={};let nApp=0,pos=0,neg=0;
+ for(const c of CORTES){if(clAppInfo(c)){nApp++;continue}const pag=c.pagado||0;const g=c.gestor||'SIN GESTOR';if(c.total>0)pos+=c.total;else if(c.total<0)neg+=c.total;
   const sa=c.saldoAnt||0;const pp=c.prepagoMonto||0;const o=G[g]=G[g]||{c:0,s:0,a:0,p:0,pp:0,t:0,sub:[]};o.c+=c.subtotal;o.s+=sa;o.a+=c.totalAbonos;o.p+=pag;o.pp+=pp;o.t+=c.total;tot.c+=c.subtotal;tot.s+=sa;tot.a+=c.totalAbonos;tot.p+=pag;tot.pp+=pp;tot.t+=c.total;
-  if(c.cliente)o.sub.push({n:c.cliente+(c.prepago?' 💳':''),c:c.subtotal,s:sa,a:c.totalAbonos,p:pag,pp,t:c.total})}
+  if(c.cliente)o.sub.push({n:c.cliente+(c.prepago?' 💳':''),k:clKey(c),c:c.subtotal,s:sa,a:c.totalAbonos,p:pag,pp,t:c.total});else if(!o.k)o.k=clKey(c)}
  const fila=(n,o,st)=>`<tr${st?' style="'+st+'"':''}><td>${n}</td><td>${$m(o.c)}</td><td>${$m(o.s)}</td><td>${$m(o.a)}</td><td>${$m(o.pp||0)}</td><td>${$m(o.p)}</td><td>${$m(o.a+o.p+(o.pp||0))}</td><td class="${Math.abs(o.t||0)>0.009?'bad':'ok'}">${$m(o.t||0)}</td></tr>`;
  const k=(l,v)=>`<div class="kpi"><small>${l}</small><b>${$m(v)}</b></div>`;
- let h=`<h2 style="margin-top:0;font-size:1.1rem">Resumen general ${fd(clGen()[0])} – ${fd(clGen()[1])}${CORTES.some(c=>c.custom)?' <small style="font-weight:400">(incluye rangos personalizados)</small>':''}</h2><div class="kpis">${k('Cargos del periodo',tot.c)}${k('Saldo anterior',tot.s)}${k('Abonos en hoja',tot.a)}${k('Prepago',tot.pp)}${k('Pagos aplicados',tot.p)}${k('Pendiente por recibir',tot.t)}</div>
- <div style="overflow-x:auto"><table><tr><th>Gestor / cliente</th><th>Cargos del periodo</th><th>Saldo anterior</th><th>Abonos en hoja</th><th>Prepago</th><th>Pagos aplicados</th><th>Abonos + pagos + prepago</th><th>Pendiente</th></tr>`;
- for(const g of Object.keys(G).sort()){h+=fila('<b>'+g+'</b>',G[g]);for(const s of G[g].sub.sort((a,b)=>a.n.localeCompare(b.n)))h+=fila('&nbsp;&nbsp;↳ '+s.n,s,'color:#475569')}
- h+=fila('<b>TOTAL</b>',tot,'font-weight:700')+'</table></div>';R.innerHTML=h}
+ let h=`<h2 style="margin-top:0;font-size:1.1rem">Resumen general ${fd(clGen()[0])} – ${fd(clGen()[1])}${CORTES.some(c=>c.custom)?' <small style="font-weight:400">(incluye rangos personalizados)</small>':''}</h2>${nApp?'<div class="rs-appnote" style="font-size:.78rem;color:#64748b;margin:-4px 0 8px">📱 Clientes con app excluidos de este resumen ('+nApp+'): se revisan en la app.</div>':''}<div class="kpis"><div class="kpi" style="background:#fee2e2"><small>Por cobrar</small><b style="color:#b91c1c">${$m(pos)}</b></div><div class="kpi" style="background:#dbeafe"><small>Saldos a favor</small><b style="color:#1d4ed8">${$m(neg)}</b></div><div class="kpi" style="background:#f1f5f9"><small>Pendiente neto</small><b>${$m(tot.t)}</b></div>${k('Cargos del periodo',tot.c)}${k('Saldo anterior',tot.s)}${k('Abonos en hoja',tot.a)}${k('Prepago',tot.pp)}${k('Pagos aplicados',tot.p)}</div>
+ <div class="rs-desk" style="overflow-x:auto"><table><tr><th>Gestor / cliente</th><th>Cargos del periodo</th><th>Saldo anterior</th><th>Abonos en hoja</th><th>Prepago</th><th>Pagos aplicados</th><th>Abonos + pagos + prepago</th><th>Pendiente</th></tr>`;
+ const filaK=(n,o,st,k)=>k?fila(n,o,st).replace('<tr','<tr class="rs-go" data-k="'+esc(k)+'" title="Ir al corte"'):fila(n,o,st);
+ const pcl=o=>Math.abs(o.t||0)>0.009?'bad':'ok';
+ const grid=o=>`<div class="mc-grid"><div><small>Cargos</small><b>${$m(o.c)}</b></div><div><small>Saldo ant.</small><b>${$m(o.s)}</b></div><div><small>Abonos hoja</small><b>${$m(o.a)}</b></div><div><small>Prepago</small><b>${$m(o.pp||0)}</b></div><div><small>Pagos aplic.</small><b>${$m(o.p)}</b></div><div><small>Total abonado</small><b>${$m(o.a+o.p+(o.pp||0))}</b></div></div>`;
+ const mcard=(cls,name,o,k)=>`<div class="mc ${cls}${k?' rs-go':''}"${k?' data-k="'+esc(k)+'" role="button" tabindex="0"':''}><div class="mc-top"><span class="mc-name">${name}</span><span class="mc-pend ${pcl(o)}">${$m(o.t||0)}</span>${k?'<span class="mc-cue">›</span>':''}</div>${grid(o)}</div>`;
+ let mc='<div class="mc-hint">Toca un cliente para ir a su corte.</div>';
+ for(const g of Object.keys(G).sort()){const subs=G[g].sub.sort((a,b)=>a.n.localeCompare(b.n));h+=filaK('<b>'+esc(g)+'</b>',G[g],'',subs.length?'':G[g].k);mc+=mcard('gestor',esc(g),G[g],subs.length?'':G[g].k);for(const s of subs){h+=filaK('&nbsp;&nbsp;↳ '+esc(s.n),s,'color:#475569',s.k);mc+=mcard('cli',esc(s.n),s,s.k)}}
+ h+=fila('<b>TOTAL</b>',tot,'font-weight:700')+'</table></div><div class="rs-cards">'+mc+mcard('total','TOTAL',tot,'')+'</div>';R.innerHTML=h}
 // ---- Cola "Enviar a todos" ----
 let COLA=null,ENV_PEND=null;const nom=c=>c.cliente||c.gestor;
 function waTel(t){return String(t||'').replace(/\D/g,'')}
@@ -672,8 +722,9 @@ try{clPagosMigrar()}catch(e){}
 window.clResumenRango=async function(d,h){if(!CROWS){let rows=parseRows(await fetchCSV());try{const V=await nvLoad();rows=nvMerge(rows,nvCliRows(V.N))}catch(e){}CROWS=clPrepFix(rows)}
  const od=desde.value,oh=hasta.value;let C;try{desde.value=d;hasta.value=h;C=clBuild()}finally{desde.value=od;hasta.value=oh}
  const r2=x=>Math.round(x*100)/100;return {n:C.length,cargos:r2(C.reduce((a,c)=>a+(+c.subtotal||0),0)),pendiente:r2(C.reduce((a,c)=>a+(+c.total||0),0)),pendPos:r2(C.reduce((a,c)=>a+Math.max(0,+c.total||0),0)),custom:C.some(c=>c.custom)}};
+window.__cl={get C(){return CORTES},nom:nom,clKey:clKey,clAppInfo:clAppInfo,irFicha:irFicha,OPEN:OPEN,saveOpen:saveOpen,m:$m};/* v63: acceso para buscador */
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v62</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v63</footer>
 <details class="panel" id="appcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📱 Clientes con app</summary><div id="appbox" style="font-size:.85rem"></div></details>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
@@ -1026,4 +1077,51 @@ if(ls('tab','c')=='x')tabX();
 })();
 </script>
 <script>try{clAppDraw();const _ad=document.getElementById('appcfg');if(_ad)_ad.addEventListener('toggle',e=>{if(e.target.open)clAppDraw()})}catch(e){console.warn('clientes con app',e)}</script>
+
+<script>/* v63: buscador de cliente + tarjetas de resumen tocables */
+(function(){
+ const CL=()=>window.__cl||{};
+ const N=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
+ const M=n=>{try{return CL().m(+n||0)}catch(e){return String(n)}};
+ function ir(k){if(!k)return;try{const sc=document.getElementById('secC');if(sc&&sc.hidden){const t=document.getElementById('tabC');if(t)t.click()}}catch(e){}
+  try{CL().irFicha(k)}catch(e){}
+  const el=[...document.querySelectorAll('#cortes .card')].find(x=>x.dataset.k===k);if(!el)return;
+  const dg=el.closest('details');if(dg&&!dg.open){dg.open=true;window.__appGrpOpen=true}
+  const cb=el.querySelector('.cb');if(cb&&cb.hidden){cb.hidden=false;try{CL().OPEN.add(k);CL().saveOpen()}catch(e){}}
+  el.classList.remove('v63hl');void el.offsetWidth;el.classList.add('v63hl');clearTimeout(el.__v63t);el.__v63t=setTimeout(()=>el.classList.remove('v63hl'),2600);
+  setTimeout(()=>{try{el.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){el.scrollIntoView()}},30);}
+ window.clIrCorte=ir;
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#resumen .rs-go, #secC .df-cards .rs-go, #dif tr.rs-go');if(!t)return;if(e.target.closest('a,button,input,select'))return;ir(t.getAttribute('data-k'))});
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target;if(t&&t.classList&&t.classList.contains('mc')&&t.classList.contains('rs-go')){e.preventDefault();ir(t.getAttribute('data-k'))}});
+ const IN=document.getElementById('clbuscaIn'),X=document.getElementById('clbuscaX'),L=document.getElementById('clbuscaList');if(!IN||!L)return;
+ let items=[],sel=0;
+ function lista(){let C=[];try{C=CL().C||[]}catch(e){}
+  return C.map(c=>{let nm='';try{nm=CL().nom(c)}catch(e){nm=c.cliente||c.gestor||''}
+   const fase=c.fase==='pre'?' · Antes de la promo':c.fase==='promo'?' · Promo':'';
+   let app=null;try{app=CL().clAppInfo(c)}catch(e){}
+   return {k:CL().clKey(c),n:nm+fase,base:N(nm),all:N([nm,c.cliente,c.gestor,c.id].join(' ')),app,t:+c.total||0}})}
+ function draw(){const q=N(IN.value);X.hidden=!IN.value;if(!q){L.hidden=true;L.innerHTML='';items=[];return}
+  const parts=q.split(' ');const all=lista().filter(x=>parts.every(p=>x.all.includes(p)));
+  all.sort((a,b)=>{const rk=(x)=>x.base.startsWith(q)?0:x.base.split(' ').some(w=>w.startsWith(q))?1:2;return rk(a)-rk(b)||a.n.localeCompare(b.n)});
+  items=all;if(sel>=items.length)sel=0;
+  if(!items.length){L.innerHTML='<div class="clbusca-none">Sin coincidencias'+(lista().length?'':' (primero carga los datos)')+'</div>';L.hidden=false;return}
+  L.innerHTML=items.map((x,i)=>{let bd;if(x.app)bd='<span class="clbusca-bd app">App · '+(x.app.tipo==='prepago'?'Prepago':'Crédito')+'</span>';else bd='<span class="clbusca-bd '+(Math.abs(x.t)>0.009?'bad':'ok')+'">Pendiente '+E(M(x.t))+'</span>';
+   return '<button type="button" class="clbusca-it'+(i===sel?' sel':'')+'" role="option" data-k="'+E(x.k)+'"><b>'+E(x.n)+'</b>'+bd+'</button>'}).join('');
+  L.hidden=false}
+ function pick(k){L.hidden=true;IN.blur();ir(k)}
+ function reset(){IN.value='';sel=0;draw();IN.focus()}
+ IN.addEventListener('input',()=>{sel=0;draw()});
+ IN.addEventListener('focus',()=>{if(IN.value)draw()});
+ IN.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'&&items.length){e.preventDefault();sel=(sel+1)%items.length;draw()}
+  else if(e.key==='ArrowUp'&&items.length){e.preventDefault();sel=(sel-1+items.length)%items.length;draw()}
+  else if(e.key==='Enter'){e.preventDefault();if(N(IN.value)&&items.length)pick(items[sel].k)}
+  else if(e.key==='Escape'){L.hidden=true}});
+ L.addEventListener('mousedown',e=>e.preventDefault());
+ L.addEventListener('click',e=>{const b=e.target.closest('.clbusca-it');if(b)pick(b.getAttribute('data-k'))});
+ X.addEventListener('click',reset);
+ document.addEventListener('click',e=>{if(!e.target.closest('#clbusca'))L.hidden=true});
+})();
+</script>
 </body></html>
