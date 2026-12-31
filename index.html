@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cortes semanales v64</title>
+<title>Cortes semanales v65</title>
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f5f8;color:#1d2430}
 header{background:#0f766e;color:#fff;padding:14px 16px}header h1{margin:0;font-size:1.25rem}
@@ -66,7 +66,7 @@ tr.rs-go:hover td{background:#f0fdfa}
  .mc-hint{font-size:.75rem;color:#64748b;margin:0 0 2px}
 }
 </style></head><body>
-<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v64</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
+<header><h1>📋 Cortes semanales <small style="font-size:.7rem;opacity:.8">v65</small></h1><label style="font-size:13px">Abrir con: <select id="waApp"><option value="n">WhatsApp normal</option><option value="b">Business directo</option><option value="s">Menú compartir</option></select></label></header>
 <div id="disco" class="disco" hidden aria-live="polite"><div class="disco-card"><div class="disco-txt" id="discoTxt"></div><div class="disco-bar" id="discoBar"><i id="discoFill"></i></div><div class="disco-alerta" id="discoAlerta" hidden>⚠️ Espacio bajo, revisar limpieza</div></div></div>
 <nav class="tabs"><button id="tabC" class="on">Clientes</button><button id="tabP">Proveedores</button><button id="tabX">Comparación</button></nav>
 <main>
@@ -487,6 +487,19 @@ function clBuild(){const[d,h]=clGen();const rows=clAplicarPromoPrecios((CROWS||[
  let hs=clArr()||'0000-01-01';for(const c of out)if(c.desde&&c.desde<hs)hs=c.desde;
  const hist=rows.length?buildCortes(rows,'0000-01-01','9999-12-31'):[];const HM={};for(const x of hist)HM[x.id]=x;
  const split=[];for(const c of out)split.push.apply(split,clSepararPromo(c));out=clColocarAbonosPromo(clInyectarPrePromo(split,rows,hs),HM);
+ /* v65: clientes con adeudo anterior que no tuvieron movimientos en el periodo también llevan su corte */
+ {const seen=new Set(out.map(c=>clNormId(c.id)));const ids=new Map();const addId=id=>{if(!id)return;const n=clNormId(id);if(!ids.has(n))ids.set(n,id)};
+  for(const k of Object.keys(HM))addId(k);try{for(const k of Object.keys(clPagosMigrar()||{}))addId(k)}catch(e){}try{for(const k of Object.keys(ls('cl_ajuste',{})||{}))addId(k)}catch(e){}
+  const extra=[];
+  for(const [n,id0] of ids){if(seen.has(n))continue;const hx=HM[id0]||hist.find(x=>clNormId(x.id)===n)||null;const id=hx?hx.id:id0;
+   let de=d,ha=clGen()[1],custom=false;const rr=rangoGet(cr[id],d,ha)||rangoGet(cr[id0],d,ha);if(rr){de=rr[0];ha=rr[1];custom=true}
+   const g=hx?hx.gestor:String(id).split('|')[0];const cli=hx?hx.cliente:(String(id).indexOf('|')>=0?String(id).split('|').slice(1).join('|'):null);
+   const mk=fase=>{const c={id,gestor:g,cliente:cli,lineas:[],abonos:[],subtotal:0,totalAbonos:0,total:0,otros:[],revisar:false,desde:de,hasta:ha,soloAdeudo:true};if(fase)c.fase=fase;if(custom)c.custom=true;return c};
+   let cs;
+   if(promoDeId(id)){const b=mk();cs=clSepararPromo(b);if(cs.length===1&&!cs[0].fase)cs=[mk('pre'),mk('promo')];clColocarAbonosPromo(cs,HM)}else cs=[mk()];
+   for(const c of cs){try{clArrastre(c,hx,hs)}catch(e){continue}if((+c.total||0)>0.01)extra.push(c)}
+  }
+  if(extra.length){out=out.concat(extra);clAnotarPromo(out,rows)}}
  out.forEach(c=>clArrastre(c,HM[c.id],hs));clAnotarPromo(out,rows);return out.sort((a,b)=>a.id.localeCompare(b.id)||((a.fase==='pre'&&b.fase!=='pre')?-1:(a.fase!=='pre'&&b.fase==='pre')?1:a.desde<b.desde?-1:a.desde>b.desde?1:0))}
 const clEsPre=id=>!!ls('cl_prepago',{})[telN(id)];function clSetPre(id,v){const P=ls('cl_prepago',{});if(v)P[telN(id)]=true;else delete P[telN(id)];ss('cl_prepago',P);if(CROWS){CORTES=clBuild();ss('ultimos',CORTES)}render()}
 const ARR_DEF='2026-10-17';const clArr=()=>ls('cl_arrastre',ARR_DEF)||ARR_DEF;
@@ -771,7 +784,7 @@ window.clResumenRango=async function(d,h){if(!CROWS){let rows=parseRows(await fe
  const r2=x=>Math.round(x*100)/100;return {n:C.length,cargos:r2(C.reduce((a,c)=>a+(+c.subtotal||0),0)),pendiente:r2(C.reduce((a,c)=>a+(+c.total||0),0)),pendPos:r2(C.reduce((a,c)=>a+Math.max(0,+c.total||0),0)),custom:C.some(c=>c.custom)}};
 window.__cl={get C(){return CORTES},nom:nom,clKey:clKey,clAppInfo:clAppInfo,irFicha:irFicha,OPEN:OPEN,saveOpen:saveOpen,m:$m};/* v63: acceso para buscador */
 CORTES=ls('ultimos',[]);render();document.getElementById('cargar').click();}
-</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v64</footer>
+</script><footer style="text-align:center;font-size:12px;opacity:.6;padding:8px">v65</footer>
 <details class="panel" id="appcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📱 Clientes con app</summary><div id="appbox" style="font-size:.85rem"></div></details>
 <details class="panel" id="telcfg" style="margin:8px"><summary style="cursor:pointer;font-weight:600">📇 Teléfonos guardados</summary><div id="telbox" style="font-size:.85rem"></div></details>
 <script>(function(){const N=k=>String(k||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s*\|\s*/g,'|').replace(/\s+/g,' ').trim();const g=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};const E=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
